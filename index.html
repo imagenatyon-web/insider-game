@@ -1,0 +1,1717 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a08">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>INSIDER / Social Deduction</title>
+<style>
+:root{
+  --bg:#070a08;--panel:#0e130f;--panel2:#131a14;--line:#2b382d;--line2:#3d4f3f;
+  --ink:#eef2e6;--muted:#93a392;--dim:#5f6f60;
+  --lime:#c7f36b;--lime-dim:#8fb84a;--red:#ff4d3d;--amber:#ffb454;--green:#8de0b5;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);min-height:100vh;min-height:100dvh;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%,#24351f 0,transparent 60%),
+    linear-gradient(#ffffff06 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff06 1px,transparent 1px),
+    var(--bg);
+  background-size:auto,44px 44px,44px 44px,auto;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  overflow-x:hidden;
+}
+/* vignette + scanlines */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+  background:radial-gradient(ellipse at center,transparent 55%,#000000a8 100%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:61;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,#00000022 3px 4px)}
+::selection{background:var(--lime);color:#10160c}
+button,input,select{font:inherit}
+button{cursor:pointer;min-height:44px}
+button:disabled{opacity:.38;cursor:not-allowed}
+main{max-width:560px;margin:0 auto;padding:18px 18px 40px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;position:relative;z-index:1}
+
+/* progress */
+#progressWrap{position:fixed;top:0;left:0;right:0;height:3px;background:#ffffff10;z-index:80}
+#progressBar{height:100%;width:8%;background:var(--lime);box-shadow:0 0 12px #c7f36b88;transition:width .6s cubic-bezier(.22,1,.36,1)}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 18px;border-bottom:1px solid #ffffff14}
+.brand{font-family:var(--mono);font-size:12px;letter-spacing:.24em;font-weight:700;white-space:nowrap}
+.brand b{color:var(--lime)}
+.brand .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:1px;animation:blink 1.6s steps(1) infinite}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.15}}
+.head-right{display:flex;align-items:center;gap:8px}
+.version{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+#soundBtn{background:transparent;border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:0 10px;min-height:36px}
+#soundBtn.on{color:var(--lime);border-color:var(--lime-dim)}
+
+section{padding-top:26px;animation:screenIn .45s cubic-bezier(.22,1,.36,1)}
+@keyframes screenIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hidden{display:none!important}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.26em;color:var(--lime);font-weight:700;margin-bottom:12px}
+.eyebrow::before{content:"// "}
+h2{font-size:26px;letter-spacing:-.03em;margin:0 0 8px;font-weight:900;overflow-wrap:anywhere}
+h3{font-size:13px;margin:0 0 12px;font-family:var(--mono);letter-spacing:.18em}
+p{color:var(--muted);line-height:1.8;font-size:14px;margin:8px 0 18px}
+.subtle{font-size:11px;color:var(--muted);line-height:1.7}
+.mono{font-family:var(--mono)}
+.center{text-align:center}
+
+/* hero */
+.hero{position:relative;padding:14px 0 4px;overflow:hidden}
+.radar{position:absolute;right:-46px;top:-30px;width:230px;height:230px;border-radius:50%;pointer-events:none;opacity:.55;
+  border:1px solid #c7f36b2e;
+  background:
+    radial-gradient(circle,transparent 31%,#c7f36b1f 32%,transparent 33%,transparent 63%,#c7f36b1f 64%,transparent 65%),
+    conic-gradient(from 0deg,#c7f36b38 0deg,transparent 70deg,transparent 360deg);
+  animation:spin 7s linear infinite}
+.radar::before,.radar::after{content:"";position:absolute;background:#c7f36b22}
+.radar::before{left:50%;top:0;width:1px;height:100%}
+.radar::after{top:50%;left:0;height:1px;width:100%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-title{position:relative;font-size:clamp(44px,13vw,64px);letter-spacing:-.04em;line-height:.95;margin:0;font-weight:950}
+.hero-title span.accent{color:var(--lime)}
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;pointer-events:none}
+.glitch::before{color:var(--red);clip-path:inset(12% 0 58% 0);animation:gl1 3.4s steps(1) infinite;opacity:0}
+.glitch::after{color:#6be8f3;clip-path:inset(62% 0 8% 0);animation:gl2 2.9s steps(1) infinite;opacity:0}
+@keyframes gl1{0%,91%{opacity:0;transform:none}92%{opacity:.85;transform:translate(-3px,1px)}95%{opacity:.85;transform:translate(3px,-1px)}98%,100%{opacity:0}}
+@keyframes gl2{0%,88%{opacity:0;transform:none}89%{opacity:.8;transform:translate(3px,1px)}93%{opacity:.8;transform:translate(-3px,0)}96%,100%{opacity:0}}
+.redact{background:#e8ecdf;color:transparent;padding:0 .35em;user-select:none;box-shadow:inset 0 0 0 1px #000}
+.dossier{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim);line-height:2;margin-top:16px}
+.dossier b{color:var(--muted);font-weight:400}
+
+/* cards with corner brackets */
+.card{position:relative;background:linear-gradient(160deg,#151d16,#0c110d);border:1px solid var(--line);padding:20px 18px;margin:16px 0;box-shadow:0 22px 50px #00000066}
+.card::before,.card::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none}
+.card::before{top:-1px;left:-1px;border-top:2px solid var(--lime);border-left:2px solid var(--lime)}
+.card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--lime);border-right:2px solid var(--lime)}
+.card.flat{box-shadow:none;background:#0c110d}
+.card.danger::before{border-color:var(--red)}
+.card.danger::after{border-color:var(--red)}
+
+/* forms */
+label{display:block;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.2em;margin:16px 0 7px}
+input,select{width:100%;padding:13px 12px;background:#080c09;border:1px solid var(--line);border-radius:0;color:var(--ink);outline:none;min-height:48px}
+input:focus,select:focus{border-color:var(--lime);box-shadow:0 0 0 1px #c7f36b44}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--lime) 50%),linear-gradient(135deg,var(--lime) 50%,transparent 50%);background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+
+/* difficulty */
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px}
+.diff-card{position:relative;text-align:left;background:#0a0f0b;border:1px solid var(--line);color:var(--ink);padding:14px 13px 12px;min-height:118px;transition:border-color .15s,background .15s}
+.diff-card:active{transform:scale(.99)}
+.diff-card.selected{border-color:var(--lime);background:#1a2413;box-shadow:inset 0 0 0 1px #c7f36b55,0 0 22px #c7f36b14}
+.diff-card.selected::after{content:"SELECTED";position:absolute;top:9px;right:9px;font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:#10160c;background:var(--lime);padding:3px 5px;font-weight:700}
+.diff-name{font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.14em}
+.diff-jp{font-size:11px;color:var(--muted);margin:3px 0 8px}
+.diff-desc{font-size:11px;color:var(--muted);line-height:1.65;min-height:36px}
+.diff-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:9px;letter-spacing:.06em}
+.diff-meta b{color:var(--lime);font-weight:400}
+.bar{display:flex;gap:3px;margin-top:8px}
+.bar i{height:4px;flex:1;background:#ffffff18}
+.bar i.on{background:var(--lime)}
+.diff-card[data-diff="hard"] .bar i.on{background:var(--red)}
+.diff-card[data-diff="mix"] .bar i.on{background:var(--amber)}
+
+/* buttons */
+button.primary{background:var(--lime);color:#131a0e;border:1px solid var(--lime);border-radius:0;padding:15px 16px;font-weight:900;width:100%;margin-top:12px;letter-spacing:.04em;transition:transform .12s,box-shadow .12s;box-shadow:0 0 0 #c7f36b00}
+button.primary:active{transform:scale(.985);box-shadow:0 0 26px #c7f36b44}
+button.ghost{background:#141b15;color:var(--ink);border:1px solid var(--line2);border-radius:0;padding:14px;width:100%;margin-top:9px;font-weight:700}
+button.ghost:active{border-color:var(--lime)}
+button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border-radius:0;padding:14px;width:100%;margin-top:9px;font-weight:800}
+.row{display:flex;gap:9px}
+.row>*{flex:1;min-width:0}
+
+.player-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff10;font-size:14px}
+.player-row:last-child{border-bottom:0}
+.player-row .pname{overflow-wrap:anywhere;min-width:0}
+.player-row .pno{font-family:var(--mono);color:var(--dim);font-size:11px;margin-right:10px}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--lime);border:1px solid #54683a;padding:5px 7px;white-space:nowrap}
+.tag.red{color:#ffb3a6;border-color:#7a352a}
+.tag.dim{color:var(--muted);border-color:var(--line)}
+
+/* reveal */
+.big-name{font-size:30px;font-weight:900;letter-spacing:-.02em;margin:14px 0;overflow-wrap:anywhere;line-height:1.25}
+.scanbox{position:relative;overflow:hidden;border:1px dashed var(--line2);padding:26px 14px;margin:16px 0;background:#080c09}
+.scanline{position:absolute;left:0;right:0;height:44px;top:-50px;background:linear-gradient(180deg,transparent,#c7f36b30,#c7f36b);box-shadow:0 0 24px #c7f36b66;opacity:0;pointer-events:none}
+.scanning .scanline{opacity:1;animation:scanmove .85s ease-in-out}
+@keyframes scanmove{from{top:-50px}to{top:110%}}
+.scan-status{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--lime)}
+.role-icon{width:104px;height:104px;margin:8px auto 6px;display:grid;place-items:center;background:#c7f36b0d;border:1px solid #c7f36b44;color:var(--lime)}
+.role-icon svg{width:58px;height:58px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:square;stroke-linejoin:miter}
+.role-icon.insider{color:var(--red);border-color:#ff4d3d66;background:#ff4d3d0d}
+.role-icon.commoner{color:var(--green);border-color:#8de0b544;background:#8de0b50d}
+.stamp-in{animation:stampIn .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampIn{0%{opacity:0;transform:scale(1.7) rotate(-5deg)}60%{opacity:1;transform:scale(.94) rotate(1deg)}100%{transform:scale(1) rotate(0)}}
+.role-title{font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.18em;margin:12px 0 4px}
+.role-title.insider{color:var(--red)}
+.role-title.master{color:var(--lime)}
+.role-title.commoner{color:var(--green)}
+.warn-stripes{height:10px;margin:14px -18px -6px;background:repeating-linear-gradient(45deg,var(--red) 0 12px,#140806 12px 24px);opacity:.9}
+.word{font-size:34px;font-weight:900;letter-spacing:.05em;text-align:center;margin:12px 0 6px;color:var(--lime);overflow-wrap:anywhere;line-height:1.3}
+.word-tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.divider{height:1px;background:#ffffff14;margin:18px 0}
+
+/* timer / HUD */
+.hud{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);flex-wrap:wrap}
+.hud b{color:var(--muted);font-weight:400}
+.hud .y{color:var(--lime)} .hud .n{color:var(--red)} .hud .u{color:var(--amber)}
+.timer{font-family:var(--mono);font-size:64px;line-height:1.05;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;text-align:center;margin:10px 0 4px}
+.timer.amber{color:var(--amber)}
+.timer.warn{color:var(--red);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;text-shadow:0 0 0 transparent}50%{opacity:.72;text-shadow:0 0 26px #ff4d3d88}}
+.timer-label{text-align:center;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.3em}
+.timebar{height:5px;background:#ffffff12;margin:14px 0 4px;overflow:hidden}
+.timebar i{display:block;height:100%;width:100%;background:var(--lime);transition:width 1s linear,background .3s}
+.timebar i.amber{background:var(--amber)} .timebar i.warn{background:var(--red)}
+.stamp-pop{animation:stampIn .32s cubic-bezier(.2,1.6,.4,1)}
+
+.masked-word{font-family:var(--mono);font-size:30px;letter-spacing:.35em;color:var(--dim);margin:16px 0}
+
+/* vote */
+.choice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:15px 14px;border:1px solid var(--line);border-radius:0;background:#0a0f0b;color:var(--ink);margin:8px 0;font-size:15px}
+.choice .cname{overflow-wrap:anywhere;min-width:0}
+.choice .cno{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.14em;white-space:nowrap}
+.choice.selected{border-color:var(--red);background:#22100c}
+.choice.selected::before,.choice.selected::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+.choice.selected::before{top:-2px;left:-2px;border-top:2px solid var(--red);border-left:2px solid var(--red)}
+.choice.selected::after{bottom:-2px;right:-2px;border-bottom:2px solid var(--red);border-right:2px solid var(--red)}
+.locked-label{font-family:var(--mono);font-size:10px;letter-spacing:.26em;color:var(--red);min-height:16px;text-align:center;margin-top:10px}
+.vote-progress{height:5px;background:#ffffff12;margin:16px 0 8px;overflow:hidden}
+.vote-progress i{display:block;height:100%;background:var(--red);width:0;transition:width .45s cubic-bezier(.22,1,.36,1)}
+
+/* result */
+.result-stamp{display:inline-block;font-size:21px;font-weight:950;letter-spacing:.06em;border:3px solid currentColor;padding:10px 18px;transform:rotate(-3deg);margin:14px 0 6px}
+.result-stamp.win{color:var(--lime)} .result-stamp.lose{color:var(--red)}
+.insider-reveal{font-size:36px;font-weight:950;margin:10px 0;overflow-wrap:anywhere;line-height:1.25}
+.vote-bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid #ffffff10;font-size:14px;align-items:center}
+.vote-bar-row:last-child{border-bottom:0}
+.vote-bar-row .vname{overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.vote-track{grid-column:1/-1;height:6px;background:#ffffff10;overflow:hidden}
+.vote-track i{display:block;height:100%;width:0;background:#5b6d5c;transition:width .9s cubic-bezier(.22,1,.36,1)}
+.vote-track i.top{background:var(--red)}
+.vote-count{font-family:var(--mono);color:var(--muted)}
+
+/* phase overlay */
+#phaseOverlay{position:fixed;inset:0;z-index:90;background:#040605f2;display:none;place-items:center;text-align:center;padding:24px}
+#phaseOverlay.show{display:grid}
+#phaseOverlay .phase-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.4em;color:var(--dim);margin-bottom:16px}
+#phaseText{font-family:var(--mono);font-size:clamp(30px,9vw,48px);font-weight:700;letter-spacing:.16em;color:var(--lime);line-height:1.2;animation:phaseIn .5s cubic-bezier(.22,1,.36,1)}
+#phaseOverlay.danger #phaseText{color:var(--red)}
+#phaseSub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--muted);margin-top:16px}
+.phase-line{width:120px;height:2px;background:var(--lime);margin:22px auto 0;animation:phaseLine .7s cubic-bezier(.22,1,.36,1)}
+#phaseOverlay.danger .phase-line{background:var(--red)}
+@keyframes phaseIn{from{opacity:0;letter-spacing:.42em;transform:scale(1.06)}to{opacity:1;letter-spacing:.16em;transform:none}}
+@keyframes phaseLine{from{width:0}to{width:120px}}
+
+
+.text-btn{background:none;border:0;color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.14em;padding:10px;min-height:44px;text-decoration:underline;text-underline-offset:4px;display:block;margin:6px auto 0}
+.member-row{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #ffffff10}
+.member-row:last-child{border-bottom:0}
+.member-row input{flex:1;min-width:0;padding:10px;min-height:44px}
+.member-row .mname{flex:1;min-width:0;overflow-wrap:anywhere}
+.small-btn{background:#141b15;border:1px solid var(--line2);color:var(--ink);padding:0 14px;font-weight:700;white-space:nowrap;min-height:44px}
+.small-btn.danger{color:#ffc9bd;border-color:#6e2b20;background:#2a120e}
+.small-btn.lime{color:#131a0e;background:var(--lime);border-color:var(--lime)}
+.rank-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff10}
+.rank-row:last-child{border-bottom:0}
+.rank-no{font-family:var(--mono);font-size:18px;color:var(--dim);text-align:center}
+.rank-row.top .rank-no{color:var(--lime)}
+.rank-name{font-weight:800;overflow-wrap:anywhere;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.rank-sub{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.6}
+.rank-pts{font-family:var(--mono);font-size:20px;color:var(--lime);white-space:nowrap}
+.rank-pts small{font-size:10px;color:var(--dim)}
+.history-row{padding:12px 0;border-bottom:1px solid #ffffff10;font-size:13px;line-height:1.75}
+.history-row:last-child{border-bottom:0}
+.history-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.history-topic{font-weight:900;font-size:15px;overflow-wrap:anywhere}
+.outcome{font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:4px 7px;border:1px solid var(--line2);white-space:nowrap}
+.outcome.citizen{color:var(--lime)}
+.outcome.insider{color:#ffb3a6;border-color:#7a352a}
+.outcome.solo{color:var(--amber);border-color:#6e5320}
+.points-line{margin-top:12px;font-size:13px;color:var(--muted);line-height:1.9}
+.points-line b{color:var(--lime);font-family:var(--mono)}
+.solo-stamp{display:inline-block;font-size:clamp(20px,6vw,26px);font-weight:950;letter-spacing:.05em;color:var(--red);border:4px double var(--red);padding:12px 18px;transform:rotate(-3deg);margin:16px 0 8px;background:#ff4d3d12;box-shadow:0 0 34px #ff4d3d33}
+#confirmOverlay{position:fixed;inset:0;z-index:96;background:#040605e8;display:none;place-items:center;padding:22px}
+#confirmOverlay.show{display:grid}
+.confirm-box{width:100%;max-width:420px;background:linear-gradient(160deg,#151d16,#0c110d);border:1px solid var(--line2);padding:22px 18px}
+.session-info{border:1px solid var(--line);background:#080c09;padding:12px 13px;margin:14px 0 4px;font-size:12px;line-height:1.8;color:var(--muted)}
+.session-info b{color:var(--lime);font-family:var(--mono);font-weight:400;letter-spacing:.08em}
+.past-row{padding:14px 0;border-bottom:1px solid #ffffff10}
+.past-row:last-child{border-bottom:0}
+.past-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.past-title{font-weight:900;overflow-wrap:anywhere}
+.past-meta{font-size:12px;color:var(--muted);line-height:1.8;margin-top:5px;overflow-wrap:anywhere}
+.past-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.past-actions .small-btn{flex:1 1 140px;min-width:0;white-space:normal;padding:8px 10px;font-size:13px;line-height:1.45}
+.empty-state{text-align:center;color:var(--muted);padding:26px 10px;line-height:1.9;font-size:14px}
+.warn-text{color:var(--amber);font-size:12px;line-height:1.7;margin-top:10px}
+.footer{margin-top:auto;padding-top:38px;text-align:center;color:#4c5a4d;font-family:var(--mono);font-size:9px;letter-spacing:.22em;line-height:2}
+@media (max-width:380px){
+  main{padding-left:14px;padding-right:14px}
+  .timer{font-size:54px}
+  .diff-desc{min-height:52px}
+  .brand{letter-spacing:.16em}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .radar{animation:none}
+  .glitch::before,.glitch::after{display:none}
+}
+</style>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="INSIDER">
+</head>
+<body>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="phaseOverlay" aria-hidden="true">
+  <div>
+    <div class="phase-kicker">PHASE CHANGE</div>
+    <div id="phaseText">DISCUSSION START</div>
+    <div class="phase-line"></div>
+    <div id="phaseSub"></div>
+  </div>
+</div>
+
+<div id="confirmOverlay" role="dialog" aria-modal="true">
+  <div class="confirm-box">
+    <div class="eyebrow">CONFIRM</div>
+    <p id="confirmMsg" style="margin-top:0"></p>
+    <button class="negative" type="button" id="confirmOk" onclick="doConfirm()">実行する</button>
+    <button class="ghost" type="button" onclick="closeConfirm()">やめる</button>
+  </div>
+</div>
+
+<main>
+<header>
+  <div class="brand"><span class="dot"></span>THE <b>INSIDER</b> GAME</div>
+  <div class="head-right">
+    <button id="soundBtn" type="button" aria-pressed="true">SOUND ON</button>
+    <div class="version">v1.4.1</div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="hero">
+    <div class="radar" aria-hidden="true"></div>
+    <div class="eyebrow">A SOCIAL DEDUCTION GAME</div>
+    <h1 class="hero-title"><span class="glitch" data-text="TRUST">TRUST</span><br>NO <span class="glitch accent" data-text="ONE.">ONE.</span></h1>
+    <p>ひとりだけ、答えを知っている。<br>会話の中に潜む<span class="redact" aria-label="インサイダー">INSIDER</span>を見抜け。</p>
+    <div class="dossier">
+      CASE FILE <b>#INS-141</b> ／ SUBJECT <b>UNKNOWN</b><br>
+      CLEARANCE <b>LEVEL 03</b> ／ STATUS <b>ACTIVE</b>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>GAME SETUP</h3>
+    <label>PLAYERS ／ 参加メンバー（<span id="homeCount">5</span>人）</label>
+    <div id="homePlayers"></div>
+    <button class="ghost" type="button" id="homeMembersBtn" onclick="openMembers('home')">メンバーを編集（追加・離脱・復帰）</button>
+
+    <label>DIFFICULTY ／ 難易度</label>
+    <div class="diff-grid" id="diffGrid"></div>
+
+    <div class="session-info" id="homeSessionInfo"></div>
+    <button class="primary" type="button" id="startBtn" onclick="toSetup()">メンバーを確認して始める&nbsp; ↗</button>
+    <div class="warn-text hidden" id="startWarn"></div>
+    <button class="ghost" type="button" id="homeStatsBtn" onclick="openStats('home')">このセッションの成績を見る</button>
+    <button class="ghost" type="button" id="homeNewGameBtn" onclick="newGame()">ニューゲーム（別のメンバーで始める）</button>
+    <p class="subtle" style="margin:13px 0 0">成績は日付ではなく「その集まり（セッション）」単位です。0時を跨いでも継続し、12時間以上空くと自動で新しいセッションになります。過去のセッションは成績画面から再開できます。</p>
+  </div>
+
+  <div class="card flat">
+    <div class="eyebrow">HOW TO PLAY</div>
+    <p style="margin:0">マスターがお題を知り、質問に口頭で「はい / いいえ / 不明」と回答。お題が当たったらすぐ投票へ。マスター以外の全員が投票候補で、最多票がインサイダー単独なら市民チームの勝利。時間切れは1分延長が1回だけ。延長しても当たらなければインサイダーの一人負け。</p>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="setup" class="hidden">
+  <div class="eyebrow">01 / PLAYERS</div>
+  <h2>メンバーを確認</h2>
+  <p id="setupMeta">今回参加するプレイヤーです。</p>
+  <div class="card" id="setupPlayers"></div>
+  <button class="primary" type="button" id="dealBtn" onclick="deal(true)">役職を配る&nbsp; ↗</button>
+  <button class="ghost" type="button" onclick="show('home')">戻る</button>
+</section>
+
+<!-- REVEAL ROLE -->
+<section id="reveal" class="hidden">
+  <div class="eyebrow">02 / SECRET ROLE</div>
+  <h2>自分の役職を確認</h2>
+  <p id="passText">ほかの人に画面を見せず、スマホを受け取ってください。</p>
+  <div class="card center" id="revealCard">
+    <div class="subtle mono" style="letter-spacing:.24em">PLAYER <span id="revealNo">01</span> / <span id="revealTotal">05</span></div>
+    <div class="big-name" id="revealPlayer"></div>
+
+    <div id="scanBox" class="scanbox hidden">
+      <div class="scanline"></div>
+      <div class="scan-status" id="scanStatus">VERIFYING IDENTITY</div>
+      <div class="subtle mono" style="margin-top:10px;letter-spacing:.14em" id="scanCode">ID-0000</div>
+    </div>
+
+    <button class="primary" type="button" id="showRoleBtn" onclick="revealRole()">TAP TO REVEAL ／ 役職を見る</button>
+
+    <div id="rolePanel" class="hidden">
+      <div class="role-icon" id="roleIcon"></div>
+      <div class="role-title" id="roleName"></div>
+      <p id="roleDesc" class="center" style="margin-bottom:4px"></p>
+      <div id="roleWord" class="hidden">
+        <div class="divider"></div>
+        <div class="subtle mono" style="letter-spacing:.28em">SECRET WORD</div>
+        <div class="word" id="wordText"></div>
+        <div class="word-tags" id="wordTags"></div>
+      </div>
+      <div id="warnStripes" class="warn-stripes hidden"></div>
+      <button class="primary" type="button" onclick="nextRole()">確認した / 画面を隠す</button>
+    </div>
+  </div>
+  <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する</button>
+</section>
+
+<!-- DISCUSSION -->
+<section id="question" class="hidden">
+  <div class="eyebrow">03 / DISCUSSION</div>
+  <h2>質問タイム</h2>
+  <p>マスターに質問してください。マスターは口頭で「はい / いいえ / 不明」と答えます。</p>
+  <div class="card">
+    <div class="hud">
+      <span>MODE <b id="hudMode">NORMAL</b></span>
+      <span>MASTER <b id="hudMaster"></b></span>
+      <span id="extTag" class="hidden" style="color:var(--amber)">EXTENSION +1:00</span>
+    </div>
+    <div class="timer-label" style="margin-top:16px">TIME REMAINING</div>
+    <div class="timer" id="timer">05:00</div>
+    <div class="timebar"><i id="timeBarFill"></i></div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" type="button" onclick="toggleTimer()" id="pause" style="margin-top:0">一時停止</button>
+      <button class="negative" type="button" onclick="finishTimer(false)" style="margin-top:0">終了する</button>
+    </div>
+  </div>
+  <button class="primary" type="button" onclick="solved()">お題が当たった！ 投票へ</button>
+  <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する（記録なし）</button>
+</section>
+
+<!-- END CHOICE -->
+<section id="endChoice" class="hidden">
+  <div class="eyebrow">04 / TIME UP</div>
+  <h2 id="endTitle">時間切れ</h2>
+  <p id="endLead"></p>
+  <div class="card center">
+    <div class="subtle mono" style="letter-spacing:.28em">CLASSIFIED ／ お題と正体はまだ秘密</div>
+    <div class="masked-word">████</div>
+    <button class="primary" type="button" id="extendBtn" onclick="extendTime()">1分延長して続行する</button>
+    <button class="negative" type="button" id="endSoloBtn" onclick="endGameSolo()">延長せず終了する（インサイダーの一人負け）</button>
+    <button class="ghost hidden" type="button" id="backDiscussionBtn" onclick="backToDiscussion()">質問に戻る</button>
+  </div>
+</section>
+
+<!-- SOLO LOSS -->
+<section id="solo" class="hidden">
+  <div class="eyebrow" id="soloKicker">04 / TIME UP</div>
+  <h2 id="soloTitle">時間切れ</h2>
+  <div class="card center danger">
+    <div class="subtle mono" style="letter-spacing:.28em">THE SECRET WORD ／ お題</div>
+    <div class="word" id="soloWord" style="font-size:40px">████</div>
+    <div class="word-tags" id="soloTags"></div>
+    <div class="divider"></div>
+    <div class="subtle mono" style="letter-spacing:.3em">THE INSIDER WAS</div>
+    <div class="insider-reveal" id="soloInsider">████</div>
+    <div><span class="solo-stamp hidden" id="soloStamp">INSIDER FAILED ／ 一人負け</span></div>
+    <p id="soloText" class="center" style="margin-bottom:0">照合中…</p>
+    <div class="points-line" id="soloPoints"></div>
+  </div>
+  <button class="primary replayBtn" type="button" onclick="deal(true)">同じメンバーでもう一度</button>
+  <button class="ghost" type="button" onclick="openMembers('solo')">メンバーを編集（追加・離脱・復帰）</button>
+  <button class="ghost" type="button" onclick="openStats('solo')">このセッションの成績を見る</button>
+  <button class="ghost" type="button" onclick="backHome()">ホームへ戻る</button>
+</section>
+
+<!-- VOTE -->
+<section id="vote" class="hidden">
+  <div class="eyebrow">05 / VOTING</div>
+  <h2>インサイダーは誰だ？</h2>
+  <p id="voteInstruction">投票する人にスマホを渡してください。</p>
+  <div class="card">
+    <div class="subtle mono center" style="letter-spacing:.28em">VOTER</div>
+    <div class="big-name center" id="voterName"></div>
+    <div class="subtle center" id="voteNote" style="margin-bottom:6px"></div>
+    <div id="voteChoices"></div>
+    <div class="locked-label" id="lockedLabel"></div>
+    <button class="primary" type="button" id="confirmVote" onclick="confirmBallot()" disabled>この人に投票する</button>
+  </div>
+  <div class="vote-progress"><i id="voteProgressFill"></i></div>
+  <div class="subtle center mono" id="voteProgress" style="letter-spacing:.2em"></div>
+  <button class="ghost" type="button" id="backDiscussionFromVoteBtn" onclick="backToDiscussionFromVote()">質問タイムに戻る（押し間違えた場合）</button>
+  <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する（記録なし）</button>
+</section>
+
+<!-- VOTE COMPLETE -->
+<section id="voteComplete" class="hidden">
+  <div class="eyebrow">05 / VOTING COMPLETE</div>
+  <h2>投票完了</h2>
+  <div class="card center">
+    <div class="subtle mono" style="letter-spacing:.28em">ALL BALLOTS CAST</div>
+    <div class="masked-word">████</div>
+    <p class="center" id="voteCompleteText" style="margin-bottom:4px">全員の投票が終わりました。</p>
+    <p class="center" style="margin-top:0">みんなで画面を見てください。準備ができたら、結果発表に進みましょう。</p>
+    <button class="primary" type="button" id="showVoteResultsBtn" onclick="revealVoteResults()">投票結果を見る</button>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="hidden">
+  <div class="eyebrow">06 / REVEAL</div>
+  <h2>投票結果</h2>
+  <div class="card center" id="resultCard">
+    <div class="subtle mono" style="letter-spacing:.3em">THE INSIDER WAS</div>
+    <div class="insider-reveal" id="insiderName">████</div>
+    <div class="word-tags" id="resultTags"></div>
+    <div><span class="result-stamp hidden" id="resultStamp"></span></div>
+    <p id="resultText" class="center" style="margin-bottom:0"></p>
+    <div class="divider"></div>
+    <div class="subtle mono" style="letter-spacing:.24em">SECRET WORD ／ MASTER</div>
+    <p style="margin:8px 0 0"><strong id="resultWord" style="color:var(--lime);font-size:18px"></strong><span id="resultMaster" style="color:var(--muted)"></span></p>
+    <div class="points-line" id="resultPoints"></div>
+  </div>
+  <div class="card" id="ballotSummary"></div>
+  <button class="primary replayBtn" type="button" onclick="deal(true)">同じメンバーでもう一度</button>
+  <button class="ghost" type="button" onclick="openMembers('result')">メンバーを編集（追加・離脱・復帰）</button>
+  <button class="ghost" type="button" onclick="openStats('result')">このセッションの成績を見る</button>
+  <button class="ghost" type="button" onclick="backHome()">ホームへ戻る</button>
+</section>
+
+<!-- MEMBERS -->
+<section id="members" class="hidden">
+  <div class="eyebrow">MEMBERS</div>
+  <h2>メンバーを編集</h2>
+  <p>次のゲームから反映されます。3〜8人でプレイできます。抜けた人のこのセッションでの点数と履歴は消えず、復帰すれば点数を引き継ぎます。名前を変えても同一人物として成績が引き継がれます。</p>
+  <div class="card">
+    <h3>現在のメンバー（<span id="activeCount">0</span>人）</h3>
+    <div id="activeMembers"></div>
+    <div class="warn-text hidden" id="memberWarn"></div>
+  </div>
+  <div class="card">
+    <h3>メンバーを追加</h3>
+    <div class="row">
+      <input id="newMemberName" maxlength="20" placeholder="新しいメンバーの名前" autocomplete="off" style="flex:2">
+      <button class="small-btn lime" type="button" id="addMemberBtn" onclick="addMember()">追加</button>
+    </div>
+    <p class="subtle" style="margin:10px 0 0" id="addNote">途中参加者は0点からスタートします。同名でも別人として区別されます。</p>
+  </div>
+  <div class="card">
+    <h3>離脱中のメンバー</h3>
+    <div id="inactiveMembers"></div>
+  </div>
+  <button class="primary" type="button" onclick="closeMembers()">完了して戻る</button>
+</section>
+
+<!-- STATS -->
+<section id="stats" class="hidden">
+  <div class="eyebrow">RECORDS / SESSIONS</div>
+  <h2>セッションの成績</h2>
+  <p>市民チーム勝利と一人負けは勝者に+1点、インサイダー勝利はインサイダーに+3点。ゲーム終了ごとに現在のセッションへ自動で記録されます。0時を跨いでも同じ集まりなら集計は割れません。</p>
+  <button class="ghost" type="button" id="statsNewGameBtn" onclick="newGame()" style="margin-top:0">ニューゲーム（別のメンバーで始める）</button>
+  <label for="statsSession">SESSION ／ 表示するセッション</label>
+  <select id="statsSession" onchange="viewSession(this.value)"></select>
+  <div class="session-info" id="statsSessionInfo"></div>
+  <div class="row hidden" id="statsSessionActions" style="margin-top:9px">
+    <button class="ghost" type="button" id="resumeViewedBtn" onclick="resumeSession(viewingSessionId)" style="margin-top:0">このセッションを再開</button>
+    <button class="negative" type="button" id="deleteViewedBtn" onclick="deletePastSession(viewingSessionId)" style="margin-top:0">このセッションを削除</button>
+  </div>
+  <div class="card">
+    <h3>RANKING ／ ランキング</h3>
+    <div id="rankingList"></div>
+  </div>
+  <div class="card">
+    <h3>HISTORY ／ 対戦履歴</h3>
+    <div id="historyList"></div>
+  </div>
+  <div class="card">
+    <h3>PAST SESSIONS ／ 過去のセッション</h3>
+    <p class="subtle" style="margin-top:0">数日後に同じメンバーで遊ぶときは「再開」でメンバー・点数・履歴を引き継げます。</p>
+    <div id="pastSessionsList"></div>
+  </div>
+  <button class="primary" type="button" onclick="closeStats()">戻る</button>
+</section>
+
+<div class="footer">INSIDER / A GAME OF TRUST &amp; DECEPTION<br>v1.4.1</div>
+</main>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= お題データ（カテゴリ付き） ================= */
+var TOPICS={
+easy:[
+["食べもの","りんご"],["食べもの","バナナ"],["食べもの","カレー"],["食べもの","ラーメン"],["食べもの","寿司"],
+["食べもの","おにぎり"],["食べもの","パン"],["食べもの","ケーキ"],["食べもの","チョコレート"],["食べもの","アイスクリーム"],
+["食べもの","たこ焼き"],["食べもの","ハンバーガー"],["食べもの","ピザ"],["食べもの","うどん"],["食べもの","そば"],
+["生きもの","猫"],["生きもの","犬"],["生きもの","うさぎ"],["生きもの","パンダ"],["生きもの","イルカ"],
+["生きもの","ペンギン"],["生きもの","ぞう"],["生きもの","キリン"],["生きもの","ライオン"],["生きもの","金魚"],
+["生きもの","蝶"],["生きもの","カエル"],["生きもの","クマ"],["生きもの","サル"],["生きもの","鳥"],
+["場所","学校"],["場所","病院"],["場所","図書館"],["場所","公園"],["場所","海"],
+["場所","山"],["場所","駅"],["場所","空港"],["場所","水族館"],["場所","遊園地"],
+["場所","温泉"],["場所","スーパー"],["場所","コンビニ"],["場所","映画館"],["場所","プール"],
+["もの","スマートフォン"],["もの","時計"],["もの","メガネ"],["もの","傘"],["もの","冷蔵庫"],
+["もの","テレビ"],["もの","パソコン"],["もの","カメラ"],["もの","ピアノ"],["もの","ギター"],
+["もの","歯ブラシ"],["もの","かばん"],["もの","靴"],["もの","帽子"],["もの","本"],
+["乗りもの・自然","新幹線"],["乗りもの・自然","飛行機"],["乗りもの・自然","バス"],["乗りもの・自然","電車"],["乗りもの・自然","船"],
+["乗りもの・自然","自転車"],["乗りもの・自然","桜"],["乗りもの・自然","雪"],["乗りもの・自然","雨"],["乗りもの・自然","月"],
+["乗りもの・自然","星"],["乗りもの・自然","太陽"],["乗りもの・自然","花火"],["乗りもの・自然","虹"],["乗りもの・自然","富士山"],
+["スポーツ・行事","サッカー"],["スポーツ・行事","野球"],["スポーツ・行事","テニス"],["スポーツ・行事","水泳"],["スポーツ・行事","誕生日"],
+["スポーツ・行事","クリスマス"],["スポーツ・行事","お正月"],["スポーツ・行事","夏休み"],["スポーツ・行事","運動会"],["スポーツ・行事","結婚式"],
+["スポーツ・行事","ピクニック"],["スポーツ・行事","キャンプ"],["スポーツ・行事","釣り"],["スポーツ・行事","スキー"],["スポーツ・行事","マラソン"]
+],
+normal:[
+["食べもの","納豆"],["食べもの","わさび"],["食べもの","梅干し"],["食べもの","キムチ"],["食べもの","チーズ"],
+["食べもの","ヨーグルト"],["食べもの","味噌汁"],["食べもの","刺身"],["食べもの","焼肉"],["食べもの","しゃぶしゃぶ"],
+["食べもの","お好み焼き"],["食べもの","もんじゃ焼き"],["食べもの","餃子"],["食べもの","唐揚げ"],["食べもの","プリン"],
+["生きもの","フクロウ"],["生きもの","カメレオン"],["生きもの","ナマケモノ"],["生きもの","ハリネズミ"],["生きもの","クラゲ"],
+["生きもの","タコ"],["生きもの","イカ"],["生きもの","カニ"],["生きもの","フラミンゴ"],["生きもの","コアラ"],
+["生きもの","カンガルー"],["生きもの","アルパカ"],["生きもの","ミーアキャット"],["生きもの","ホタル"],["生きもの","セミ"],
+["場所","灯台"],["場所","洞窟"],["場所","砂漠"],["場所","滝"],["場所","島"],
+["場所","城"],["場所","神社"],["場所","寺"],["場所","市場"],["場所","港"],
+["場所","牧場"],["場所","植物園"],["場所","動物園"],["場所","美術館"],["場所","博物館"],
+["もの","望遠鏡"],["もの","自動販売機"],["もの","信号機"],["もの","エレベーター"],["もの","エスカレーター"],
+["もの","洗濯機"],["もの","掃除機"],["もの","電子レンジ"],["もの","ドライヤー"],["もの","扇風機"],
+["もの","エアコン"],["もの","懐中電灯"],["もの","双眼鏡"],["もの","地球儀"],["もの","砂時計"],
+["職業・人","消防士"],["職業・人","宇宙飛行士"],["職業・人","警察官"],["職業・人","医者"],["職業・人","教師"],
+["職業・人","料理人"],["職業・人","運転手"],["職業・人","郵便配達員"],["職業・人","美容師"],["職業・人","歌手"],
+["職業・人","俳優"],["職業・人","画家"],["職業・人","農家"],["職業・人","大工"],["職業・人","パイロット"],
+["出来事・娯楽","卒業式"],["出来事・娯楽","寝坊"],["出来事・娯楽","停電"],["出来事・娯楽","カラオケ"],["出来事・娯楽","渋滞"],
+["出来事・娯楽","迷子"],["出来事・娯楽","忘れ物"],["出来事・娯楽","引っ越し"],["出来事・娯楽","旅行"],["出来事・娯楽","デート"],
+["出来事・娯楽","面接"],["出来事・娯楽","試験"],["出来事・娯楽","抽選"],["出来事・娯楽","値引き"],["出来事・娯楽","予約"]
+],
+hard:[
+["概念","自由"],["概念","正義"],["概念","運命"],["概念","嘘"],["概念","真実"],
+["概念","平和"],["概念","未来"],["概念","過去"],["概念","時間"],["概念","空間"],
+["概念","存在"],["概念","意識"],["概念","無意識"],["概念","偶然"],["概念","必然"],
+["感情","孤独"],["感情","雰囲気"],["感情","恋愛"],["感情","信頼"],["感情","裏切り"],
+["感情","本音"],["感情","建前"],["感情","嫉妬"],["感情","憧れ"],["感情","後悔"],
+["感情","希望"],["感情","絶望"],["感情","怒り"],["感情","悲しみ"],["感情","安心"],
+["社会・仕事","会議"],["社会・仕事","残業"],["社会・仕事","税金"],["社会・仕事","締め切り"],["社会・仕事","すれ違い"],
+["社会・仕事","距離感"],["社会・仕事","空気を読む"],["社会・仕事","根回し"],["社会・仕事","出世"],["社会・仕事","退職"],
+["社会・仕事","転職"],["社会・仕事","昇給"],["社会・仕事","予算"],["社会・仕事","契約"],["社会・仕事","責任"],
+["抽象・現象","記憶"],["抽象・現象","夢"],["抽象・現象","影"],["抽象・現象","重力"],["抽象・現象","地平線"],
+["抽象・現象","非常口"],["抽象・現象","指紋"],["抽象・現象","声紋"],["抽象・現象","残響"],["抽象・現象","余韻"],
+["抽象・現象","沈黙"],["抽象・現象","気配"],["抽象・現象","痕跡"],["抽象・現象","境界線"],["抽象・現象","蜃気楼"],
+["関係・心理","友情"],["関係・心理","依存"],["関係・心理","自立"],["関係・心理","妥協"],["関係・心理","対立"],
+["関係・心理","和解"],["関係・心理","秘密"],["関係・心理","約束"],["関係・心理","期待"],["関係・心理","プレッシャー"],
+["関係・心理","自信"],["関係・心理","劣等感"],["関係・心理","優越感"],["関係・心理","共感"],["関係・心理","親近感"],
+["社会・価値","権力"],["社会・価値","名誉"],["社会・価値","評判"],["社会・価値","流行"],["社会・価値","伝統"],
+["社会・価値","文化"],["社会・価値","宗教"],["社会・価値","政治"],["社会・価値","経済"],["社会・価値","教育"],
+["社会・価値","環境"],["社会・価値","安全"],["社会・価値","危険"],["社会・価値","幸福"],["社会・価値","成功"]
+]};
+
+var DIFFS={
+  easy:{name:"EASY",jp:"やさしい",desc:"身近な食べもの・生きもの・場所。はじめての人と。",time:240,bar:1},
+  normal:{name:"NORMAL",jp:"ふつう",desc:"少しひねったお題。いつもの勝負はこれ。",time:300,bar:2},
+  hard:{name:"HARD",jp:"むずかしい",desc:"抽象・概念・感情・社会。質問力が試される。",time:360,bar:4},
+  mix:{name:"MIX",jp:"おまかせ",desc:"全難易度からランダム。何が出るか分からない。",time:300,bar:3}
+};
+var DIFF_ORDER=["easy","normal","hard","mix"];
+
+/* ================= 状態 ================= */
+var names=[],playerIds=[],roles=[],master=-1,insider=-1,secret="",secretCat="",secretDiff="normal";
+var turn=0,remaining=300,totalTime=300,clock=null,paused=false,timeUpFlag=false;
+var ballots=[],selected=-1,voter=0,voteResultsOpened=false;
+var warned60=false,warned30=false,extendedUsed=false,recorded=false,lastPoints=null,endMode="manual";
+var difficulty="normal",soundOn=true,members=[],membersReturn="home",statsReturn="home",confirmCb=null;
+var sessionsData=null,viewingSessionId=null;
+var SESSION_GAP_MS=12*60*60*1000; /* 12時間空いたら自動で新セッション */
+
+var ICONS={
+ master:'<svg viewBox="0 0 64 64"><path d="M14 50h36M20 46V28l12-11 12 11v18M27 46V34h10v12M8 55h48"/><path d="M32 6v6M8 24l5-5M56 24l-5-5"/></svg>',
+ insider:'<svg viewBox="0 0 64 64"><path d="M6 32s10-17 26-17 26 17 26 17-10 17-26 17S6 32 6 32Z"/><circle cx="32" cy="32" r="7"/><path d="M50 10l6-6M14 10L8 4"/></svg>',
+ commoner:'<svg viewBox="0 0 64 64"><circle cx="32" cy="19" r="9"/><path d="M13 54c1-13 9-20 19-20s18 7 19 20M7 54h50"/></svg>'
+};
+
+/* ================= ユーティリティ ================= */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pad(n){return String(n).padStart(2,"0")}
+function fmt(sec){return pad(Math.floor(sec/60))+":"+pad(sec%60)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function store(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
+function load(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v)}catch(e){return fallback}}
+
+var PROGRESS={home:8,setup:22,reveal:40,question:58,endChoice:70,solo:100,vote:88,voteComplete:94,result:100,members:8,stats:8};
+function show(id){
+  var secs=document.querySelectorAll("main section");
+  for(var i=0;i<secs.length;i++)secs[i].classList.add("hidden");
+  var el=$(id);el.classList.remove("hidden");
+  el.style.animation="none";void el.offsetWidth;el.style.animation="";
+  $("progressBar").style.width=(PROGRESS[id]||8)+"%";
+  window.scrollTo(0,0);
+}
+
+/* スクランブル（デコード）表示 */
+var SCRAMBLE_CHARS="アイウエオカキクケコサシスセソタチツテト0123456789#%&@$?!/\\<>*+=";
+function scrambleTo(el,text,duration,done){
+  if(REDUCED||!duration){el.textContent=text;if(done)done();return}
+  var len=text.length,frames=Math.max(1,Math.round(duration/40)),frame=0;
+  var iv=setInterval(function(){
+    frame++;
+    var p=Math.min(1,frame/frames);
+    var resolved=Math.floor(p*len),out="";
+    for(var i=0;i<len;i++){
+      out+= i<resolved? text[i] : SCRAMBLE_CHARS[Math.floor(Math.random()*SCRAMBLE_CHARS.length)];
+    }
+    el.textContent=out;
+    if(p>=1){clearInterval(iv);el.textContent=text;if(done)done()}
+  },40);
+}
+
+/* フェーズ切替オーバーレイ */
+var phaseTimer=null;
+function phase(text,sub,danger,cb){
+  var ov=$("phaseOverlay");
+  $("phaseText").textContent=text;
+  $("phaseSub").textContent=sub||"";
+  ov.classList.toggle("danger",!!danger);
+  ov.classList.remove("show");void ov.offsetWidth;ov.classList.add("show");
+  clearTimeout(phaseTimer);
+  phaseTimer=setTimeout(function(){
+    ov.classList.remove("show");
+    if(cb)cb();
+  },REDUCED?250:1150);
+}
+
+/* ================= サウンド / 振動 ================= */
+var audioCtx=null;
+function beep(freq,dur,type,delay,vol){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type||"square";osc.frequency.value=freq;
+    gain.gain.setValueAtTime(vol||0.05,t);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    osc.start(t);osc.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sfx(kind){
+  if(kind==="yes"){beep(880,.09,"square",0);beep(1320,.12,"square",.09)}
+  else if(kind==="no"){beep(220,.16,"sawtooth",0,.045);beep(165,.2,"sawtooth",.1,.045)}
+  else if(kind==="unknown"){beep(520,.1,"triangle",0,.06);beep(520,.1,"triangle",.16,.06)}
+  else if(kind==="tick"){beep(1200,.05,"square",0,.035)}
+  else if(kind==="warn"){beep(660,.12,"square",0);beep(660,.12,"square",.18)}
+  else if(kind==="alarm"){beep(440,.22,"sawtooth",0,.06);beep(440,.22,"sawtooth",.3,.06);beep(440,.34,"sawtooth",.6,.06)}
+  else if(kind==="reveal"){beep(392,.1,"triangle",0,.06);beep(587,.1,"triangle",.09,.06);beep(784,.18,"triangle",.18,.06)}
+  else if(kind==="insider"){beep(196,.3,"sawtooth",0,.06);beep(185,.42,"sawtooth",.22,.06)}
+  else if(kind==="lock"){beep(1560,.05,"square",0,.04);beep(1040,.09,"square",.06,.04)}
+  else if(kind==="vote"){beep(740,.08,"square",0);beep(988,.12,"square",.08)}
+  else if(kind==="win"){beep(523,.14,"triangle",0,.07);beep(659,.14,"triangle",.13,.07);beep(784,.14,"triangle",.26,.07);beep(1047,.3,"triangle",.39,.07)}
+  else if(kind==="lose"){beep(392,.2,"triangle",0,.07);beep(330,.2,"triangle",.18,.07);beep(262,.42,"triangle",.36,.07)}
+  else if(kind==="click"){beep(980,.04,"square",0,.025)}
+}
+function vibrate(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
+
+/* ================= ホーム / 設定 ================= */
+function topicCount(diff){
+  if(diff==="mix")return TOPICS.easy.length+TOPICS.normal.length+TOPICS.hard.length;
+  return TOPICS[diff].length;
+}
+function renderDiffs(){
+  $("diffGrid").innerHTML=DIFF_ORDER.map(function(key){
+    var d=DIFFS[key],bars="";
+    for(var i=0;i<4;i++)bars+='<i class="'+(i<d.bar?"on":"")+'"></i>';
+    return '<button type="button" class="diff-card'+(difficulty===key?" selected":"")+'" data-diff="'+key+'" onclick="selectDiff(\''+key+'\')" aria-pressed="'+(difficulty===key)+'">'
+      +'<div class="diff-name">'+d.name+'</div>'
+      +'<div class="diff-jp">'+d.jp+'</div>'
+      +'<div class="diff-desc">'+d.desc+'</div>'
+      +'<div class="bar">'+bars+'</div>'
+      +'<div class="diff-meta"><span>TOPICS <b>'+topicCount(key)+'</b></span><span>TIME <b>'+fmt(d.time)+'</b></span></div>'
+      +'</button>';
+  }).join("");
+}
+function selectDiff(key){
+  difficulty=key;sfx("click");vibrate(10);
+  renderDiffs();saveSettings();
+}
+function saveSettings(){
+  store("insider_settings_v14",{difficulty:difficulty,sound:soundOn});
+}
+function restoreSettings(){
+  var s=load("insider_settings_v14",null)||load("insider_settings_v13",null)||load("insider_settings_v12",null);
+  if(s){
+    if(DIFFS[s.difficulty])difficulty=s.difficulty;
+    if(typeof s.sound==="boolean")soundOn=s.sound;
+  }
+  renderDiffs();
+  updateSoundBtn();
+}
+
+/* ================= メンバー管理（内部IDで管理） ================= */
+function newId(){return "m"+Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function activeMembers(){return members.filter(function(m){return m.active})}
+function memberById(id){
+  for(var i=0;i<members.length;i++)if(members[i].id===id)return members[i];
+  return null;
+}
+function sanitizeMembers(arr){
+  if(!Array.isArray(arr))return [];
+  return arr.filter(function(m){return m&&m.id&&typeof m.name==="string"})
+    .map(function(m){return{id:String(m.id),name:m.name,active:m.active!==false}});
+}
+function sanitizeGames(arr){
+  if(!Array.isArray(arr))return [];
+  return arr.filter(function(g){return g&&typeof g==="object"});
+}
+function newSession(memberArr,createdAt,lastActivityAt,gamesArr){
+  return{id:newId(),createdAt:createdAt,lastActivityAt:lastActivityAt,
+    members:memberArr||[],games:gamesArr||[]};
+}
+function sanitizeSession(sess){
+  if(!sess||typeof sess!=="object")return null;
+  var now=Date.now();
+  var created=typeof sess.createdAt==="number"&&isFinite(sess.createdAt)?sess.createdAt:now;
+  var last=typeof sess.lastActivityAt==="number"&&isFinite(sess.lastActivityAt)?sess.lastActivityAt:created;
+  return{id:sess.id?String(sess.id):newId(),createdAt:created,lastActivityAt:last,
+    members:sanitizeMembers(sess.members),games:sanitizeGames(sess.games)};
+}
+function persistSessions(){store("insider_sessions_v14",sessionsData)}
+function sessionById(id){
+  if(!sessionsData)return null;
+  for(var i=0;i<sessionsData.sessions.length;i++)
+    if(sessionsData.sessions[i].id===id)return sessionsData.sessions[i];
+  return null;
+}
+function currentSession(){return sessionsData?sessionById(sessionsData.currentId):null}
+function pastSessions(){
+  if(!sessionsData)return [];
+  return sessionsData.sessions
+    .filter(function(sess){return sess.id!==sessionsData.currentId})
+    .sort(function(a,b){return b.lastActivityAt-a.lastActivityAt||b.createdAt-a.createdAt});
+}
+function isEmptySession(sess){
+  return !sess||((!sess.members||sess.members.length===0)&&(!sess.games||sess.games.length===0));
+}
+function syncMembersFromSession(){
+  var cur=currentSession();
+  members=cur?cur.members:[];
+}
+function saveMembers(){
+  /* メンバー編集もセッションの活動として記録する */
+  var cur=currentSession();
+  if(cur){cur.members=members;cur.lastActivityAt=Date.now()}
+  persistSessions();
+}
+function fmtDateTime(ts){
+  var d=new Date(ts),days=["日","月","火","水","木","金","土"];
+  return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+days[d.getDay()]+"）"
+    +pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function fmtShortDateTime(ts){
+  var d=new Date(ts);
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function sessionMemberNames(sess){
+  return (sess.members||[]).map(function(m){return m.name}).join("・");
+}
+function aggregateSession(sess){
+  var agg={};
+  function ensure(id,name){
+    if(!agg[id])agg[id]={id:id,name:name||"?",points:0,wins:0,games:0,insGames:0,insWins:0};
+    if(name)agg[id].name=name;
+    return agg[id];
+  }
+  (sess.games||[]).forEach(function(g){
+    (g.playerIds||[]).forEach(function(id){
+      var a=ensure(id,(g.names||{})[id]);
+      var pts=(g.points||{})[id]||0;
+      a.games++;a.points+=pts;
+      if(pts>0)a.wins++;
+      if(id===g.insiderId){a.insGames++;if(g.outcome==="insider")a.insWins++}
+    });
+  });
+  /* セッション内の現在の名前を優先（改名を反映） */
+  (sess.members||[]).forEach(function(m){if(agg[m.id])agg[m.id].name=m.name});
+  return agg;
+}
+function sessionTopText(sess){
+  if(!sess.games||!sess.games.length)return "記録なし";
+  var agg=aggregateSession(sess);
+  var rows=Object.keys(agg).map(function(id){return agg[id]})
+    .sort(function(a,b){return b.points-a.points||b.wins-a.wins});
+  if(!rows.length)return "記録なし";
+  var topPts=rows[0].points;
+  var tops=rows.filter(function(r){return r.points===topPts}).map(function(r){return r.name});
+  return "トップ: "+tops.join("・")+"（"+topPts+" pt）";
+}
+
+/* ---- v1.3.0（日付単位）からの移行 ---- */
+function membersFromGames(games){
+  var list=[],byId={};
+  games.forEach(function(g){
+    (g.playerIds||[]).forEach(function(id){
+      var nm=(g.names||{})[id];
+      if(!byId[id]){
+        var activeCount=list.filter(function(m){return m.active}).length;
+        byId[id]={id:String(id),name:nm||"プレイヤー",active:activeCount<8};
+        list.push(byId[id]);
+      }else if(nm)byId[id].name=nm;
+    });
+  });
+  return list;
+}
+function unionMembers(base,games){
+  var list=base.map(function(m){return{id:m.id,name:m.name,active:m.active}});
+  var seen={};
+  list.forEach(function(m){seen[m.id]=true});
+  membersFromGames(games).forEach(function(m){
+    if(!seen[m.id]){
+      var activeCount=list.filter(function(x){return x.active}).length;
+      list.push({id:m.id,name:m.name,active:activeCount<8});
+      seen[m.id]=true;
+    }
+  });
+  return list;
+}
+function readLegacyMembers(){
+  var saved=load("insider_members_v13",null);
+  if(Array.isArray(saved)&&saved.length){
+    var cleaned=sanitizeMembers(saved);
+    if(cleaned.length)return cleaned;
+  }
+  var old=load("insider_settings_v12",null);
+  if(old&&(old.count||Array.isArray(old.names))){
+    var count=5,savedNames=[];
+    if(old.count>=3&&old.count<=8)count=old.count;
+    if(Array.isArray(old.names))savedNames=old.names;
+    var list=[];
+    for(var i=0;i<count;i++){
+      var nm=String(savedNames[i]||"").trim();
+      list.push({id:newId(),name:nm||("プレイヤー"+(i+1)),active:true});
+    }
+    return list;
+  }
+  return null;
+}
+function legacyGameTs(dateStr,timeStr){
+  var p=String(dateStr).split("-");
+  var t=String(timeStr||"").split(":");
+  var hh=parseInt(t[0],10),mm=parseInt(t[1],10);
+  if(!(hh>=0&&hh<=23))hh=12;
+  if(!(mm>=0&&mm<=59))mm=0;
+  var d=new Date(+p[0],(+p[1]||1)-1,+p[2]||1,hh,mm,0,0);
+  var ts=d.getTime();
+  return isFinite(ts)?ts:Date.now();
+}
+function migrateLegacySessions(now){
+  var legacyMembers=readLegacyMembers();
+  var stats=load("insider_stats_v13",{});
+  if(!stats||typeof stats!=="object"||Array.isArray(stats))stats={};
+  var dates=Object.keys(stats)
+    .filter(function(k){return stats[k]&&Array.isArray(stats[k].games)&&stats[k].games.length>0})
+    .sort();
+  var sessions=[];
+  dates.forEach(function(date,idx){
+    var games=stats[date].games.map(function(g){
+      var copy={};
+      for(var k in g)copy[k]=g[k];
+      copy.date=date;
+      if(typeof copy.ts!=="number")copy.ts=legacyGameTs(date,copy.time);
+      return copy;
+    }).sort(function(a,b){return a.ts-b.ts});
+    var isLatest=idx===dates.length-1;
+    var sessMembers=(isLatest&&legacyMembers)
+      ?unionMembers(legacyMembers,games)
+      :membersFromGames(games);
+    sessions.push(newSession(sessMembers,games[0].ts,games[games.length-1].ts,games));
+  });
+  var data={version:1,currentId:null,sessions:sessions};
+  if(sessions.length){
+    var latest=sessions[sessions.length-1];
+    if(now-latest.lastActivityAt<SESSION_GAP_MS){
+      /* 直近の集まりの続きとして、そのまま現在のセッションにする */
+      data.currentId=latest.id;
+    }else{
+      var fresh=newSession([],now,now,[]);
+      sessions.push(fresh);
+      data.currentId=fresh.id;
+    }
+  }else if(legacyMembers&&legacyMembers.length){
+    var cur=newSession(legacyMembers,now,now,[]);
+    sessions.push(cur);
+    data.currentId=cur.id;
+  }else{
+    var empty=newSession([],now,now,[]);
+    sessions.push(empty);
+    data.currentId=empty.id;
+  }
+  return data;
+}
+function initSessions(){
+  var saved=load("insider_sessions_v14",null);
+  sessionsData=null;
+  if(saved&&Array.isArray(saved.sessions)&&saved.sessions.length){
+    var cleaned=saved.sessions.map(sanitizeSession).filter(function(x){return !!x});
+    if(cleaned.length){
+      sessionsData={version:1,currentId:saved.currentId?String(saved.currentId):null,sessions:cleaned};
+      if(!sessionById(sessionsData.currentId))
+        sessionsData.currentId=cleaned[cleaned.length-1].id;
+    }
+  }
+  if(!sessionsData)sessionsData=migrateLegacySessions(Date.now());
+  /* 12時間以上空いていたら、自動で新しいセッションを開始する */
+  var now=Date.now(),cur=currentSession();
+  if(cur&&now-cur.lastActivityAt>=SESSION_GAP_MS){
+    if(isEmptySession(cur)){
+      cur.createdAt=now;cur.lastActivityAt=now;cur.members=[];cur.games=[];
+    }else{
+      var fresh=newSession([],now,now,[]);
+      sessionsData.sessions.push(fresh);
+      sessionsData.currentId=fresh.id;
+    }
+  }
+  /* 空のセッションは過去一覧に残さない */
+  sessionsData.sessions=sessionsData.sessions.filter(function(sess){
+    return sess.id===sessionsData.currentId||!isEmptySession(sess);
+  });
+  persistSessions();
+  syncMembersFromSession();
+  viewingSessionId=sessionsData.currentId;
+}
+
+/* ---- ニューゲーム / 再開 / 削除 ---- */
+function startNewSession(){
+  var now=Date.now(),fresh=newSession([],now,now,[]);
+  sessionsData.sessions=sessionsData.sessions.filter(function(sess){return !isEmptySession(sess)});
+  sessionsData.sessions.push(fresh);
+  sessionsData.currentId=fresh.id;
+  viewingSessionId=fresh.id;
+  persistSessions();syncMembersFromSession();
+  sfx("reveal");vibrate(30);
+  renderHome();show("home");
+}
+function newGame(){
+  var cur=currentSession();
+  if(isEmptySession(cur)){renderHome();show("home");return}
+  confirmDialog(
+    "現在のセッション（メンバー"+cur.members.length+"人・"+cur.games.length+"試合）を過去セッションとして保存し、メンバー空っぽのニューゲームを始めますか？過去セッションは成績画面からいつでも再開できます。",
+    "ニューゲームを始める",
+    function(){startNewSession()});
+}
+function doResumeSession(id){
+  var target=sessionById(id);
+  if(!target)return;
+  var cur=currentSession();
+  if(cur&&cur.id!==id&&isEmptySession(cur)){
+    sessionsData.sessions=sessionsData.sessions.filter(function(sess){return sess.id!==cur.id});
+  }
+  sessionsData.currentId=id;
+  target.lastActivityAt=Date.now(); /* 再開した時点から12時間を数え直す */
+  viewingSessionId=id;
+  persistSessions();syncMembersFromSession();
+  sfx("win");vibrate([30,40,60]);
+  renderHome();show("home");
+}
+function resumeSession(id){
+  var target=sessionById(id);
+  if(!target||id===sessionsData.currentId)return;
+  var cur=currentSession();
+  if(cur&&!isEmptySession(cur)){
+    confirmDialog(
+      "現在のセッション（メンバー"+cur.members.length+"人・"+cur.games.length+"試合）は過去セッションとして保存されます。"+fmtDateTime(target.createdAt)+"開始のセッション（"+sessionMemberNames(target)+"）を再開しますか？",
+      "このセッションを再開",
+      function(){doResumeSession(id)});
+  }else doResumeSession(id);
+}
+function deletePastSession(id){
+  var target=sessionById(id);
+  if(!target||id===sessionsData.currentId)return;
+  confirmDialog(
+    fmtDateTime(target.createdAt)+"開始の過去セッション（"+sessionMemberNames(target)+"／"+target.games.length+"試合）を削除しますか？この操作は戻せません。",
+    "セッションを削除",
+    function(){
+      sessionsData.sessions=sessionsData.sessions.filter(function(sess){return sess.id!==id});
+      if(viewingSessionId===id)viewingSessionId=sessionsData.currentId;
+      persistSessions();
+      renderHome();renderStats();
+    });
+}
+function viewSession(id){
+  if(sessionById(id))viewingSessionId=id;
+  renderStats();
+  window.scrollTo(0,0);
+}
+function refreshReplayButtons(){
+  var ac=activeMembers().length;var ok=ac>=3&&ac<=8;
+  var btns=document.querySelectorAll(".replayBtn");
+  for(var i=0;i<btns.length;i++)btns[i].disabled=!ok;
+}
+function renderHome(){
+  var act=activeMembers();
+  var cur=currentSession();
+  var gameCount=cur?cur.games.length:0;
+  $("homeCount").textContent=act.length;
+  $("homePlayers").innerHTML=act.length?act.map(function(m,i){
+    return '<div class="player-row"><span class="pname"><span class="pno">'+pad(i+1)+'</span>'+esc(m.name)+'</span><span class="tag">PLAYER</span></div>';
+  }).join(""):'<div class="empty-state">メンバーがいません。<br>「メンバーを追加する」から今回のメンバーを入れてください。</div>';
+  $("homeMembersBtn").textContent=members.length===0
+    ?"メンバーを追加する"
+    :"メンバーを編集（追加・離脱・復帰）";
+  if(cur){
+    $("homeSessionInfo").innerHTML=isEmptySession(cur)
+      ?"<b>NEW SESSION</b> ／ 新しいセッションです。メンバーを追加して始めてください。"
+      :"<b>CURRENT SESSION</b> ／ "+esc(fmtDateTime(cur.createdAt))+"開始 ・ "+gameCount+"試合"
+        +"<br>12時間以上空くと自動で新しいセッションになります（このセッションは過去一覧から再開できます）。";
+  }
+  var startBtn=$("startBtn"),warn=$("startWarn");
+  startBtn.disabled=act.length<3||act.length>8;
+  if(act.length<3){
+    warn.textContent="プレイには3人以上必要です（現在"+act.length+"人）。メンバーを追加するか、離脱中のメンバーを復帰させてください。";
+    warn.classList.remove("hidden");
+  }else if(act.length>8){
+    warn.textContent="プレイできるのは8人までです（現在"+act.length+"人）。誰か離脱してください。";
+    warn.classList.remove("hidden");
+  }else warn.classList.add("hidden");
+  $("homeStatsBtn").textContent="このセッションの成績を見る（"+gameCount+" 試合）";
+  $("homeNewGameBtn").disabled=isEmptySession(cur);
+  refreshReplayButtons();
+}
+function openMembers(ret){
+  membersReturn=ret||"home";
+  renderMembers();show("members");
+}
+function closeMembers(){
+  renderHome();refreshReplayButtons();
+  show(membersReturn==="result"||membersReturn==="solo"?membersReturn:"home");
+}
+function renderMembers(){
+  var act=activeMembers();
+  var inact=members.filter(function(m){return!m.active});
+  $("activeCount").textContent=act.length;
+  $("activeMembers").innerHTML=act.length?act.map(function(m,i){
+    return '<div class="member-row"><span class="pno mono" style="color:var(--dim);font-size:11px">'+pad(i+1)+'</span>'
+      +'<input maxlength="20" value="'+esc(m.name)+'" onchange="renameMember(\''+m.id+'\',this.value)" aria-label="メンバー名">'
+      +'<button class="small-btn danger" type="button" onclick="leaveMember(\''+m.id+'\')">離脱</button></div>';
+  }).join(""):'<div class="empty-state">現在のメンバーはいません。</div>';
+  var warn=$("memberWarn");
+  if(act.length<3){
+    warn.textContent="3人未満のためゲームを開始できません（現在"+act.length+"人）。追加または復帰させてください。";
+    warn.classList.remove("hidden");
+  }else warn.classList.add("hidden");
+  $("inactiveMembers").innerHTML=inact.length?inact.map(function(m){
+    return '<div class="member-row"><span class="mname">'+esc(m.name)+'</span><span class="tag dim">離脱中</span>'
+      +'<button class="small-btn lime" type="button" '+(act.length>=8?"disabled":"")+' onclick="returnMember(\''+m.id+'\')">復帰</button></div>';
+  }).join(""):'<div class="empty-state">離脱中のメンバーはいません。</div>';
+  $("addMemberBtn").disabled=act.length>=8;
+  $("addNote").textContent=act.length>=8
+    ?"上限の8人に達しています。追加するには誰か離脱してください。"
+    :"途中参加者は0点からスタートします。同名でも別人として区別されます。";
+}
+function renameMember(id,val){
+  var m=memberById(id);if(!m)return;
+  var nm=String(val||"").trim();
+  if(nm)m.name=nm;
+  saveMembers();renderMembers();renderHome();
+}
+function leaveMember(id){
+  var m=memberById(id);if(!m)return;
+  m.active=false;saveMembers();sfx("click");vibrate(15);
+  renderMembers();renderHome();
+}
+function returnMember(id){
+  var m=memberById(id);if(!m||activeMembers().length>=8)return;
+  m.active=true;saveMembers();sfx("vote");vibrate(15);
+  renderMembers();renderHome();
+}
+function addMember(){
+  var input=$("newMemberName");
+  var nm=input.value.trim();
+  if(!nm||activeMembers().length>=8)return;
+  members.push({id:newId(),name:nm,active:true});
+  input.value="";saveMembers();sfx("vote");vibrate(15);
+  renderMembers();renderHome();
+}
+
+/* ================= セッションの成績 ================= */
+function outcomeLabel(o){
+  return o==="citizen"?"市民チーム勝利":(o==="insider"?"インサイダー勝利":"インサイダーの一人負け");
+}
+function recordGame(outcome){
+  if(recorded)return lastPoints;
+  recorded=true;
+  var pts={};
+  playerIds.forEach(function(id,i){
+    pts[id]=outcome==="insider"?(i===insider?3:0):(i===insider?0:1);
+  });
+  lastPoints=pts;
+  var now=new Date();
+  var namesById={};
+  playerIds.forEach(function(id,i){namesById[id]=names[i]});
+  var cur=currentSession();
+  if(cur){
+    cur.games.push({
+      id:newId(),
+      ts:now.getTime(),
+      time:pad(now.getHours())+":"+pad(now.getMinutes()),
+      difficulty:difficulty,secretDiff:secretDiff,topic:secret,cat:secretCat,
+      masterId:playerIds[master],insiderId:playerIds[insider],
+      playerIds:playerIds.slice(),names:namesById,outcome:outcome,points:pts
+    });
+    cur.lastActivityAt=now.getTime();
+    persistSessions();
+  }
+  return pts;
+}
+function pointsHtml(pts){
+  if(!pts)return "";
+  var entries=playerIds.map(function(id,i){return{name:names[i],p:pts[id]||0}})
+    .filter(function(e){return e.p>0})
+    .sort(function(a,b){return b.p-a.p});
+  if(!entries.length)return "";
+  return "獲得点： "+entries.map(function(e){return esc(e.name)+" <b>+"+e.p+"</b>"}).join(" ／ ");
+}
+function sessionOptionLabel(sess,isCurrent){
+  var d=new Date(sess.createdAt);
+  return (isCurrent?"現在のセッション":"過去のセッション")
+    +"｜"+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "
+    +pad(d.getHours())+":"+pad(d.getMinutes())+"開始（"+sess.games.length+"試合）";
+}
+function openStats(ret){
+  statsReturn=ret||"home";
+  viewingSessionId=sessionsData.currentId;
+  renderStats();show("stats");
+}
+function closeStats(){
+  renderHome();
+  show(statsReturn==="result"||statsReturn==="solo"?statsReturn:"home");
+}
+function renderStats(){
+  var cur=currentSession();
+  var viewed=sessionById(viewingSessionId)||cur;
+  if(!viewed)return;
+  viewingSessionId=viewed.id;
+  var isCurrent=viewed.id===sessionsData.currentId;
+  var past=pastSessions();
+
+  var options=[cur].concat(past).map(function(sess){
+    return '<option value="'+esc(sess.id)+'">'
+      +esc(sessionOptionLabel(sess,sess.id===sessionsData.currentId))+'</option>';
+  }).join("");
+  $("statsSession").innerHTML=options;
+  $("statsSession").value=viewed.id;
+  $("statsNewGameBtn").disabled=isEmptySession(cur);
+
+  $("statsSessionInfo").innerHTML=
+    "<b>"+(isCurrent?"CURRENT SESSION":"PAST SESSION")+"</b> ／ "
+    +esc(fmtDateTime(viewed.createdAt))+"開始 ・ "+viewed.games.length+"試合"
+    +"<br>メンバー: "+esc(sessionMemberNames(viewed)||"（なし）")
+    +"<br>"+esc(sessionTopText(viewed))
+    +(isCurrent
+      ?"<br>12時間以上空くと自動で新しいセッションになります。"
+      :"<br>再開すると、このメンバーと点数・履歴の続きで遊べます。");
+  $("statsSessionActions").classList.toggle("hidden",isCurrent);
+
+  var games=viewed.games||[];
+  var agg=aggregateSession(viewed);
+  if(isCurrent){
+    activeMembers().forEach(function(m){
+      if(!agg[m.id])agg[m.id]={id:m.id,name:m.name,points:0,wins:0,games:0,insGames:0,insWins:0};
+    });
+  }
+  var rows=Object.keys(agg).map(function(id){return agg[id]})
+    .sort(function(a,b){return b.points-a.points||b.wins-a.wins||a.games-b.games||a.name.localeCompare(b.name,"ja")});
+  if(!rows.length){
+    $("rankingList").innerHTML='<div class="empty-state">このセッションの記録はまだありません。<br>ゲームを終えると自動で記録されます。</div>';
+  }else{
+    var memberMap={};
+    (viewed.members||[]).forEach(function(m){memberMap[m.id]=m});
+    var rank=0,prevPts=null;
+    $("rankingList").innerHTML=rows.map(function(a,i){
+      if(a.points!==prevPts){rank=i+1;prevPts=a.points}
+      var m=memberMap[a.id];
+      var leftTag=m&&!m.active?' <span class="tag dim">離脱中</span>':"";
+      var ins=a.insGames>0
+        ?"インサイダー時 "+a.insWins+"勝"+(a.insGames-a.insWins)+"敗"
+        :"インサイダー未経験";
+      return '<div class="rank-row'+(rank===1&&a.points>0?" top":"")+'">'
+        +'<div class="rank-no">'+rank+'</div>'
+        +'<div><div class="rank-name">'+esc(a.name)+leftTag+'</div>'
+        +'<div class="rank-sub">'+a.wins+"勝 / "+a.games+"試合 ・ "+ins+'</div></div>'
+        +'<div class="rank-pts">'+a.points+'<small> pt</small></div></div>';
+    }).join("");
+  }
+
+  if(!games.length){
+    $("historyList").innerHTML='<div class="empty-state">対戦履歴はまだありません。</div>';
+  }else{
+    $("historyList").innerHTML=games.slice().reverse().map(function(g){
+      var mode=DIFFS[g.difficulty]?DIFFS[g.difficulty].name:(g.difficulty||"");
+      if(g.secretDiff&&g.secretDiff!==g.difficulty&&DIFFS[g.secretDiff])mode+="（"+DIFFS[g.secretDiff].name+"）";
+      var pts=Object.keys(g.points||{}).map(function(id){
+        return{name:(g.names||{})[id]||"?",p:g.points[id]};
+      }).filter(function(e){return e.p>0}).sort(function(a,b){return b.p-a.p});
+      var when=typeof g.ts==="number"?fmtShortDateTime(g.ts):(g.time||"");
+      return '<div class="history-row">'
+        +'<div class="history-head"><span class="history-topic">「'+esc(g.topic)+'」</span>'
+        +'<span class="outcome '+(g.outcome==="solo"?"solo":g.outcome)+'">'+outcomeLabel(g.outcome)+'</span></div>'
+        +'<div class="rank-sub">'+esc(when)+" ・ "+esc(mode)+" ・ "+esc(g.cat||"")
+        +"<br>マスター: "+esc((g.names||{})[g.masterId]||"?")
+        +" ／ インサイダー: "+esc((g.names||{})[g.insiderId]||"?")
+        +(pts.length?"<br>獲得点: "+pts.map(function(e){return esc(e.name)+" +"+e.p}).join(" ／ "):"")
+        +'</div></div>';
+    }).join("");
+  }
+
+  if(!past.length){
+    $("pastSessionsList").innerHTML='<div class="empty-state">過去のセッションはまだありません。<br>ニューゲームや12時間の自動切替で、ここに保存されます。</div>';
+  }else{
+    $("pastSessionsList").innerHTML=past.map(function(sess){
+      return '<div class="past-row">'
+        +'<div class="past-head"><span class="past-title">'+esc(fmtDateTime(sess.createdAt))+'開始</span>'
+        +'<span class="tag dim">'+sess.games.length+' 試合</span></div>'
+        +'<div class="past-meta">メンバー: '+esc(sessionMemberNames(sess)||"（なし）")
+        +"<br>"+esc(sessionTopText(sess))+"</div>"
+        +'<div class="past-actions">'
+        +'<button class="small-btn" type="button" onclick="viewSession(\''+sess.id+'\')">成績を見る</button>'
+        +'<button class="small-btn lime" type="button" onclick="resumeSession(\''+sess.id+'\')">このセッションを再開</button>'
+        +'<button class="small-btn danger" type="button" onclick="deletePastSession(\''+sess.id+'\')">削除</button>'
+        +'</div></div>';
+    }).join("");
+  }
+}
+
+function updateSoundBtn(){
+  var b=$("soundBtn");
+  b.textContent=soundOn?"SOUND ON":"SOUND OFF";
+  b.classList.toggle("on",soundOn);
+  b.setAttribute("aria-pressed",String(soundOn));
+}
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;updateSoundBtn();saveSettings();
+  if(soundOn)sfx("click");
+});
+
+/* ================= ゲーム進行 ================= */
+function toSetup(){
+  var act=activeMembers();
+  if(act.length<3||act.length>8){openMembers("home");return}
+  sfx("click");
+  $("setupMeta").textContent="難易度 "+DIFFS[difficulty].name+"（"+DIFFS[difficulty].jp+"）／ 制限時間 "+fmt(DIFFS[difficulty].time)+" ／ "+act.length+"人でプレイします。";
+  $("setupPlayers").innerHTML=act.map(function(m,i){
+    return '<div class="player-row"><span class="pname"><span class="pno">'+pad(i+1)+'</span>'+esc(m.name)+'</span><span class="tag">PLAYER</span></div>';
+  }).join("");
+  $("dealBtn").disabled=act.length<3||act.length>8;
+  show("setup");
+}
+
+function pickTopic(){
+  var pool=[];
+  if(difficulty==="mix"){
+    DIFF_ORDER.slice(0,3).forEach(function(d){
+      TOPICS[d].forEach(function(t){pool.push({cat:t[0],word:t[1],diff:d})});
+    });
+  }else{
+    TOPICS[difficulty].forEach(function(t){pool.push({cat:t[0],word:t[1],diff:difficulty})});
+  }
+  var used=load("insider_used_topics_v12",[]);
+  if(!Array.isArray(used))used=[];
+  var candidates=pool.filter(function(t){return used.indexOf(t.word)===-1});
+  if(candidates.length<10){used=[];candidates=pool}
+  var picked=candidates[Math.floor(Math.random()*candidates.length)];
+  used.push(picked.word);
+  if(used.length>60)used=used.slice(used.length-60);
+  store("insider_used_topics_v12",used);
+  return picked;
+}
+
+function deal(withPhase){
+  var act=activeMembers();
+  if(act.length<3||act.length>8){openMembers("home");return}
+  names=act.map(function(m){return m.name});
+  playerIds=act.map(function(m){return m.id});
+  roles=names.map(function(){return"commoner"});
+  var pool=shuffle(names.map(function(_,i){return i}));
+  master=pool[0];insider=pool[1];
+  roles[master]="master";roles[insider]="insider";
+  var t=pickTopic();
+  secret=t.word;secretCat=t.cat;secretDiff=t.diff;
+  turn=0;ballots=[];selected=-1;voter=0;
+  timeUpFlag=false;extendedUsed=false;recorded=false;lastPoints=null;
+  var start=function(){showRoleScreen()};
+  if(withPhase){sfx("reveal");vibrate(30);phase("DEALING ROLES","役職を配布中 ／ "+DIFFS[difficulty].name,false,start)}
+  else start();
+}
+
+function showRoleScreen(){
+  show("reveal");
+  $("revealPlayer").textContent=names[turn];
+  $("revealNo").textContent=pad(turn+1);
+  $("revealTotal").textContent=pad(names.length);
+  $("passText").textContent=turn===0
+    ?"最初のプレイヤーにスマホを渡してください。ほかの人は画面を見ないでください。"
+    :"スマホを "+names[turn]+" さんに渡してください。ほかの人は画面を見ないでください。";
+  $("showRoleBtn").classList.remove("hidden");
+  $("rolePanel").classList.add("hidden");
+  $("scanBox").classList.add("hidden");
+  $("revealCard").classList.remove("danger");
+}
+
+function wordTagsHtml(){
+  return '<span class="tag">'+esc(secretCat)+'</span>'
+    +'<span class="tag dim">'+DIFFS[secretDiff].name+" ／ "+DIFFS[secretDiff].jp+'</span>';
+}
+
+function revealRole(){
+  var r=roles[turn];
+  $("showRoleBtn").classList.add("hidden");
+  var scan=$("scanBox");
+  scan.classList.remove("hidden","scanning");void scan.offsetWidth;
+  scan.classList.add("scanning");
+  $("scanStatus").textContent="VERIFYING IDENTITY";
+  $("scanCode").textContent="ID-"+Math.floor(1000+Math.random()*9000)+" ／ CLEARANCE CHECK";
+  sfx("tick");vibrate(15);
+  setTimeout(function(){
+    scan.classList.add("hidden");
+    var panel=$("rolePanel");
+    panel.classList.remove("hidden");
+    var icon=$("roleIcon");
+    icon.innerHTML=ICONS[r];
+    icon.className="role-icon "+r;
+    icon.classList.remove("stamp-in");void icon.offsetWidth;icon.classList.add("stamp-in");
+    var roleLabel={master:"MASTER",insider:"INSIDER",commoner:"COMMONER"}[r];
+    var title=$("roleName");
+    title.className="role-title "+r;
+    scrambleTo(title,roleLabel,650);
+    $("roleDesc").textContent={
+      master:"あなたはマスター。お題を知っています。質問に口頭で「はい / いいえ / 不明」と答えてください。投票はできますが、投票候補には入りません。",
+      insider:"あなたはインサイダー。お題を知っています。自然に正解へ導き、正体を隠してください。",
+      commoner:"あなたは庶民。お題は知りません。みんなで質問して正解を目指しましょう。"
+    }[r];
+    $("warnStripes").classList.toggle("hidden",r!=="insider");
+    $("revealCard").classList.toggle("danger",r==="insider");
+    var wordBox=$("roleWord");
+    wordBox.classList.toggle("hidden",r==="commoner");
+    if(r!=="commoner"){
+      scrambleTo($("wordText"),secret,800);
+      $("wordTags").innerHTML=wordTagsHtml();
+    }
+    if(r==="insider"){sfx("insider");vibrate([40,60,40])}
+    else{sfx("reveal");vibrate(25)}
+  },REDUCED?120:880);
+}
+
+function nextRole(){
+  sfx("click");turn++;
+  if(turn<names.length)showRoleScreen();
+  else{
+    phase("DISCUSSION START","質問タイム開始 ／ "+fmt(DIFFS[difficulty].time),false,startDiscussion);
+    sfx("reveal");vibrate(40);
+  }
+}
+
+/* ---- 質問タイム ---- */
+function startDiscussion(){
+  show("question");
+  totalTime=DIFFS[difficulty].time;
+  remaining=totalTime;paused=false;timeUpFlag=false;
+  warned60=false;warned30=false;
+  $("hudMode").textContent=DIFFS[difficulty].name;
+  $("hudMaster").textContent=names[master];
+  $("extTag").classList.add("hidden");
+  $("pause").textContent="一時停止";
+  updateClock();
+  runClock();
+}
+function runClock(){
+  clearInterval(clock);
+  clock=setInterval(function(){
+    if(paused||remaining<=0)return;
+    remaining--;updateClock();
+    if(remaining===60&&!warned60){warned60=true;sfx("warn");vibrate(30)}
+    if(remaining===30&&!warned30){warned30=true;sfx("warn");vibrate([30,50,30])}
+    if(remaining<=10&&remaining>0)sfx("tick");
+    if(remaining===0)finishTimer(true);
+  },1000);
+}
+function updateClock(){
+  var t=$("timer");
+  t.textContent=fmt(Math.max(0,remaining));
+  t.classList.toggle("amber",remaining<=60&&remaining>30);
+  t.classList.toggle("warn",remaining<=30);
+  var fill=$("timeBarFill");
+  fill.style.width=(totalTime>0?Math.max(0,remaining/totalTime*100):0)+"%";
+  fill.className=remaining<=30?"warn":(remaining<=60?"amber":"");
+}
+function toggleTimer(){
+  paused=!paused;
+  $("pause").textContent=paused?"再開":"一時停止";
+  sfx("click");
+}
+function solved(){
+  /* お題が当たったら発表演出なしで投票へ直行 */
+  clearInterval(clock);
+  sfx("win");vibrate([30,40,60]);
+  startVoting();
+}
+function finishTimer(byTimeUp){
+  clearInterval(clock);
+  if(byTimeUp){
+    timeUpFlag=true;
+    sfx("alarm");vibrate([80,60,80,60,160]);
+    if(!extendedUsed){
+      phase("TIME UP","時間切れ ／ 延長するか選んでください",true,function(){openEndChoice("timeup")});
+    }else{
+      phase("TIME UP","延長戦も時間切れ",true,function(){soloLoss("timeup")});
+    }
+  }else{
+    openEndChoice("manual");
+  }
+}
+function openEndChoice(mode){
+  endMode=mode;
+  clearInterval(clock);
+  if(mode==="timeup"){
+    $("endTitle").textContent="時間切れ";
+    $("endLead").textContent="お題はまだ当たっていません。1分だけ延長できます（延長は1ゲームに1回だけ）。延長せず終了すると、投票なしでインサイダーの一人負けが確定します。";
+    $("extendBtn").classList.remove("hidden");
+    $("endSoloBtn").textContent="延長せず終了する（インサイダーの一人負け）";
+    $("backDiscussionBtn").classList.add("hidden");
+  }else{
+    $("endTitle").textContent="終了しますか？";
+    $("endLead").textContent="終了すると投票なしでインサイダーの一人負けが確定し、お題と正体が発表されます。メンバーが抜けるなどで無効にしたい場合は「質問に戻る」からゲームを中断してください。";
+    $("extendBtn").classList.add("hidden");
+    $("endSoloBtn").textContent="終了して一人負けにする";
+    $("backDiscussionBtn").classList.remove("hidden");
+  }
+  show("endChoice");
+}
+function backToDiscussion(){
+  sfx("click");
+  show("question");
+  paused=false;$("pause").textContent="一時停止";
+  if(remaining>0)runClock();
+}
+function extendTime(){
+  extendedUsed=true;timeUpFlag=false;
+  totalTime=60;remaining=60;paused=false;
+  warned60=true;warned30=false;
+  show("question");
+  $("hudMode").textContent=DIFFS[difficulty].name;
+  $("extTag").classList.remove("hidden");
+  $("pause").textContent="一時停止";
+  updateClock();
+  phase("EXTENSION +1:00","延長戦 ／ ラストチャンス",false,null);
+  sfx("warn");vibrate(40);
+  runClock();
+}
+function endGameSolo(){soloLoss(endMode)}
+function soloLoss(reason){
+  clearInterval(clock);
+  var pts=recordGame("solo");
+  show("solo");
+  $("soloKicker").textContent=reason==="timeup"?"04 / TIME UP":"04 / GAME OVER";
+  $("soloTitle").textContent=reason==="timeup"?"時間切れ":"終了";
+  $("soloWord").textContent="████";
+  $("soloTags").innerHTML="";
+  $("soloInsider").textContent="████";
+  $("soloStamp").classList.add("hidden");
+  $("soloText").textContent="お題を照合中…";
+  $("soloPoints").innerHTML="";
+  refreshReplayButtons();
+  scrambleTo($("soloWord"),secret,REDUCED?0:1000,function(){
+    $("soloTags").innerHTML=wordTagsHtml();
+    $("soloText").textContent="正体を照合中…";
+    sfx("insider");vibrate([60,60,120]);
+    scrambleTo($("soloInsider"),names[insider],REDUCED?0:1100,function(){
+      var stamp=$("soloStamp");
+      stamp.classList.remove("hidden","stamp-pop");void stamp.offsetWidth;
+      stamp.classList.add("stamp-pop");
+      $("soloText").textContent="お題を当てられなかった。インサイダー "+names[insider]+" の一人負け。ほかの全員が勝ちです。";
+      $("soloPoints").innerHTML=pointsHtml(pts);
+      sfx("lose");vibrate([120,60,200]);
+      renderHome();
+    });
+  });
+}
+
+/* ---- 確認ダイアログ / 中断 ---- */
+function confirmDialog(msg,okLabel,cb){
+  $("confirmMsg").textContent=msg;
+  $("confirmOk").textContent=okLabel;
+  confirmCb=cb;
+  $("confirmOverlay").classList.add("show");
+}
+function closeConfirm(){
+  $("confirmOverlay").classList.remove("show");
+  confirmCb=null;
+}
+function doConfirm(){
+  var cb=confirmCb;
+  closeConfirm();
+  if(cb)cb();
+}
+function abortGame(){
+  confirmDialog("このゲームを中断して無効にしますか？成績には記録されません。メンバー編集に移動します。","中断する",function(){
+    clearInterval(clock);
+    openMembers("home");
+  });
+}
+
+/* ---- 投票 ---- */
+function startVoting(){
+  ballots=[];voter=0;selected=-1;voteResultsOpened=false;
+  phase("VOTING PHASE","インサイダーは誰だ",true,function(){showVoteTurn()});
+  sfx("insider");vibrate([40,60,40]);
+}
+function showVoteTurn(){
+  show("vote");selected=-1;
+  $("voterName").textContent=names[voter];
+  $("voteInstruction").textContent="ほかの人に見せず、投票する人にスマホを渡してください。";
+  $("voteNote").textContent="マスター "+names[master]+" は投票候補に入りません（投票はできます）";
+  $("lockedLabel").textContent="";
+  $("voteChoices").innerHTML=names.map(function(name,i){
+    if(i===master)return "";
+    return '<button type="button" class="choice" data-player="'+i+'" onclick="selectSuspect('+i+')">'
+      +'<span class="cname">'+esc(name)+'</span><span class="cno">TARGET '+pad(i+1)+'</span></button>';
+  }).join("");
+  $("confirmVote").disabled=true;
+  $("confirmVote").textContent="この人に投票する";
+  $("voteProgress").textContent="BALLOT "+(voter+1)+" / "+names.length;
+  $("voteProgressFill").style.width=(voter/names.length*100)+"%";
+}
+function selectSuspect(i){
+  selected=i;sfx("lock");vibrate(20);
+  var els=document.querySelectorAll(".choice");
+  for(var j=0;j<els.length;j++)els[j].classList.toggle("selected",+els[j].getAttribute("data-player")===i);
+  $("lockedLabel").textContent="◎ TARGET LOCKED ／ "+names[i];
+  $("confirmVote").disabled=false;
+}
+function backToDiscussionFromVote(){
+  /* 「お題が当たった！」の押し間違い対策。残り時間・延長使用済み等の状態は保持する */
+  var resume=function(){
+    ballots=[];voter=0;selected=-1;
+    updateClock();
+    backToDiscussion();
+  };
+  if(ballots.length===0){
+    resume();
+  }else{
+    confirmDialog(
+      "すでに"+ballots.length+"人分の投票が入っています。質問タイムに戻ると投票はリセットされます。タイマーは残り時間（"+fmt(Math.max(0,remaining))+"）から再開します。戻りますか？",
+      "投票をリセットして戻る",
+      resume);
+  }
+}
+function showVoteComplete(){
+  show("voteComplete");
+  $("voteCompleteText").textContent="全員（"+names.length+"人）の投票が終わりました。";
+  sfx("lock");vibrate([30,40,60]);
+}
+function revealVoteResults(){
+  if(voteResultsOpened)return;
+  voteResultsOpened=true;
+  sfx("insider");vibrate([40,60,40]);
+  phase("BALLOTS SEALED","投票を封印 ／ 結果を公開",false,revealResults);
+}
+function confirmBallot(){
+  if(selected<0)return;
+  ballots.push(selected);sfx("vote");vibrate(30);
+  voter++;
+  $("voteProgressFill").style.width=(voter/names.length*100)+"%";
+  if(voter<names.length){
+    setTimeout(showVoteTurn,REDUCED?0:220);
+  }else{
+    setTimeout(showVoteComplete,REDUCED?0:220);
+  }
+}
+
+/* ---- 結果 ---- */
+function revealResults(){
+  var counts=names.map(function(_,i){return ballots.filter(function(v){return v===i}).length});
+  var max=Math.max.apply(null,counts);
+  var top=counts.map(function(c,i){return c===max?i:-1}).filter(function(i){return i>=0});
+  var identified=top.length===1&&top[0]===insider;
+  var pts=recordGame(identified?"citizen":"insider");
+  $("resultPoints").innerHTML="";
+  refreshReplayButtons();
+
+  show("result");
+  $("resultCard").classList.toggle("danger",!identified);
+  var nameEl=$("insiderName");
+  nameEl.textContent="████";
+  $("resultTags").innerHTML='<span class="tag red">INSIDER</span><span class="tag dim">MASTER ／ '+esc(names[master])+'</span>';
+  var stamp=$("resultStamp");
+  stamp.classList.add("hidden");
+  $("resultText").textContent="正体を照合中…";
+  $("resultWord").textContent=secret;
+  $("resultMaster").textContent=" ／ マスター: "+names[master]+"（"+secretCat+"・"+DIFFS[secretDiff].name+"）";
+
+  $("ballotSummary").innerHTML="<h3>VOTE RESULTS</h3>"+names.map(function(name,i){
+    if(i===master)return "";
+    var tags="";
+    if(i===insider)tags+='<span class="tag red">INSIDER</span>';
+    var pct=max>0?Math.round(counts[i]/max*100):0;
+    return '<div class="vote-bar-row"><span class="vname">'+esc(name)+tags+'</span>'
+      +'<span class="vote-count">'+counts[i]+' 票</span>'
+      +'<span class="vote-track"><i data-w="'+pct+'" class="'+(counts[i]===max&&max>0?"top":"")+'"></i></span></div>';
+  }).join("")+'<p class="subtle" style="margin:12px 0 0">マスター '+esc(names[master])+' は投票候補外（投票のみ参加）</p>';
+
+  scrambleTo(nameEl,names[insider],REDUCED?0:1400,function(){
+    stamp.textContent=identified?"市民チームの勝利":"インサイダーの勝利";
+    stamp.className="result-stamp stamp-pop "+(identified?"win":"lose");
+    $("resultText").textContent=identified
+      ?"最多票は "+names[insider]+"（"+max+"票）。インサイダーを見抜いた。"
+      :(top.length>1
+        ?"最多票が同数（"+max+"票）で、特定できなかった。インサイダーの逃げ切り。"
+        :"最多票は "+names[top[0]]+"（"+max+"票）。真犯人は闇に消えた。");
+    $("resultPoints").innerHTML=pointsHtml(pts);
+    renderHome();
+    sfx(identified?"win":"lose");
+    vibrate(identified?[40,50,40,50,120]:[120,60,200]);
+    var bars=document.querySelectorAll(".vote-track i");
+    requestAnimationFrame(function(){
+      for(var i=0;i<bars.length;i++)bars[i].style.width=bars[i].getAttribute("data-w")+"%";
+    });
+  });
+}
+function backHome(){
+  clearInterval(clock);
+  renderHome();
+  renderDiffs();
+  show("home");
+}
+
+/* ================= 初期化 ================= */
+$("newMemberName").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();addMember()}
+});
+initSessions();
+restoreSettings();
+renderHome();
+show("home");
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
