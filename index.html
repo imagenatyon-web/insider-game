@@ -15,7 +15,8 @@
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{background:var(--bg)}
 body{
   margin:0;color:var(--ink);font-family:var(--sans);min-height:100vh;min-height:100dvh;
@@ -197,7 +198,8 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
 .vote-bar-row .vname{overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .vote-track{grid-column:1/-1;height:6px;background:#ffffff10;overflow:hidden}
 .vote-track i{display:block;height:100%;width:0;background:#5b6d5c;transition:width .9s cubic-bezier(.22,1,.36,1)}
-.vote-track i.top{background:var(--red)}
+.vote-track i.top{background:var(--lime)}
+.vote-track i.insider-top{background:var(--red)}
 .vote-count{font-family:var(--mono);color:var(--muted)}
 
 /* phase overlay */
@@ -301,7 +303,7 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
   <div class="brand"><span class="dot"></span>THE <b>INSIDER</b> GAME</div>
   <div class="head-right">
     <button id="soundBtn" type="button" aria-pressed="true">SOUND ON</button>
-    <div class="version">v1.4.1</div>
+    <div class="version">v1.4.2</div>
   </div>
 </header>
 
@@ -313,7 +315,7 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
     <h1 class="hero-title"><span class="glitch" data-text="TRUST">TRUST</span><br>NO <span class="glitch accent" data-text="ONE.">ONE.</span></h1>
     <p>ひとりだけ、答えを知っている。<br>会話の中に潜む<span class="redact" aria-label="インサイダー">INSIDER</span>を見抜け。</p>
     <div class="dossier">
-      CASE FILE <b>#INS-141</b> ／ SUBJECT <b>UNKNOWN</b><br>
+      CASE FILE <b>#INS-142</b> ／ SUBJECT <b>UNKNOWN</b><br>
       CLEARANCE <b>LEVEL 03</b> ／ STATUS <b>ACTIVE</b>
     </div>
   </div>
@@ -385,6 +387,24 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
   <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する</button>
 </section>
 
+<!-- DISCUSSION START -->
+<section id="discussionStart" class="hidden">
+  <div class="eyebrow">03 / DISCUSSION</div>
+  <h2>質問タイムの準備</h2>
+  <p>全員の役職確認が終わりました。タイマーはまだ始まっていません。みんなの準備ができたらスタートしてください。</p>
+  <div class="card center">
+    <div class="subtle mono" style="letter-spacing:.28em">MASTER ／ マスター</div>
+    <div class="big-name" id="startMaster"></div>
+    <div class="word-tags">
+      <span class="tag" id="startDiff"></span>
+      <span class="tag dim" id="startTime"></span>
+    </div>
+    <p class="center" style="margin-bottom:4px">マスターに質問し、マスターは口頭で「はい / いいえ / 不明」と答えます。</p>
+    <button class="primary" type="button" id="discussionStartBtn" onclick="beginDiscussion()">質問タイムスタート</button>
+  </div>
+  <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する（記録なし）</button>
+</section>
+
 <!-- DISCUSSION -->
 <section id="question" class="hidden">
   <div class="eyebrow">03 / DISCUSSION</div>
@@ -396,15 +416,16 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
       <span>MASTER <b id="hudMaster"></b></span>
       <span id="extTag" class="hidden" style="color:var(--amber)">EXTENSION +1:00</span>
     </div>
-    <div class="timer-label" style="margin-top:16px">TIME REMAINING</div>
+    <div class="timer-label" id="timerLabel" style="margin-top:16px">TIME REMAINING</div>
     <div class="timer" id="timer">05:00</div>
     <div class="timebar"><i id="timeBarFill"></i></div>
-    <div class="row" style="margin-top:12px">
+    <button class="primary hidden" type="button" id="extensionStartBtn" onclick="startExtension()">延長戦スタート</button>
+    <div class="row" id="timerControls" style="margin-top:12px">
       <button class="ghost" type="button" onclick="toggleTimer()" id="pause" style="margin-top:0">一時停止</button>
       <button class="negative" type="button" onclick="finishTimer(false)" style="margin-top:0">終了する</button>
     </div>
   </div>
-  <button class="primary" type="button" onclick="solved()">お題が当たった！ 投票へ</button>
+  <button class="primary" type="button" id="solvedBtn" onclick="solved()">お題が当たった！ 投票へ</button>
   <button class="text-btn" type="button" onclick="abortGame()">ゲームを中断する（記録なし）</button>
 </section>
 
@@ -417,6 +438,7 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
     <div class="subtle mono" style="letter-spacing:.28em">CLASSIFIED ／ お題と正体はまだ秘密</div>
     <div class="masked-word">████</div>
     <button class="primary" type="button" id="extendBtn" onclick="extendTime()">1分延長して続行する</button>
+    <button class="primary hidden" type="button" id="answerBtn" onclick="showSoloReveal()">答え合わせへ</button>
     <button class="negative" type="button" id="endSoloBtn" onclick="endGameSolo()">延長せず終了する（インサイダーの一人負け）</button>
     <button class="ghost hidden" type="button" id="backDiscussionBtn" onclick="backToDiscussion()">質問に戻る</button>
   </div>
@@ -477,9 +499,12 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
 
 <!-- RESULT -->
 <section id="result" class="hidden">
-  <div class="eyebrow">06 / REVEAL</div>
-  <h2>投票結果</h2>
-  <div class="card center" id="resultCard">
+  <div class="eyebrow">06 / VOTE RESULTS</div>
+  <h2 id="resultTitle">投票結果</h2>
+  <p id="resultLead">まずは投票結果だけを公開します。インサイダーが誰かは、まだ秘密です。</p>
+  <div class="card" id="ballotSummary"></div>
+  <button class="primary" type="button" id="revealInsiderBtn" onclick="revealInsider()">インサイダーを発表</button>
+  <div class="card center hidden" id="resultCard">
     <div class="subtle mono" style="letter-spacing:.3em">THE INSIDER WAS</div>
     <div class="insider-reveal" id="insiderName">████</div>
     <div class="word-tags" id="resultTags"></div>
@@ -490,11 +515,12 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
     <p style="margin:8px 0 0"><strong id="resultWord" style="color:var(--lime);font-size:18px"></strong><span id="resultMaster" style="color:var(--muted)"></span></p>
     <div class="points-line" id="resultPoints"></div>
   </div>
-  <div class="card" id="ballotSummary"></div>
-  <button class="primary replayBtn" type="button" onclick="deal(true)">同じメンバーでもう一度</button>
-  <button class="ghost" type="button" onclick="openMembers('result')">メンバーを編集（追加・離脱・復帰）</button>
-  <button class="ghost" type="button" onclick="openStats('result')">このセッションの成績を見る</button>
-  <button class="ghost" type="button" onclick="backHome()">ホームへ戻る</button>
+  <div id="resultActions" class="hidden">
+    <button class="primary replayBtn" type="button" onclick="deal(true)">同じメンバーでもう一度</button>
+    <button class="ghost" type="button" onclick="openMembers('result')">メンバーを編集（追加・離脱・復帰）</button>
+    <button class="ghost" type="button" onclick="openStats('result')">このセッションの成績を見る</button>
+    <button class="ghost" type="button" onclick="backHome()">ホームへ戻る</button>
+  </div>
 </section>
 
 <!-- MEMBERS -->
@@ -551,7 +577,7 @@ button.negative{background:#2a120e;color:#ffc9bd;border:1px solid #6e2b20;border
   <button class="primary" type="button" onclick="closeStats()">戻る</button>
 </section>
 
-<div class="footer">INSIDER / A GAME OF TRUST &amp; DECEPTION<br>v1.4.1</div>
+<div class="footer">INSIDER / A GAME OF TRUST &amp; DECEPTION<br>v1.4.2</div>
 </main>
 
 <script>
@@ -635,6 +661,8 @@ var names=[],playerIds=[],roles=[],master=-1,insider=-1,secret="",secretCat="",s
 var turn=0,remaining=300,totalTime=300,clock=null,paused=false,timeUpFlag=false;
 var ballots=[],selected=-1,voter=0,voteResultsOpened=false;
 var warned60=false,warned30=false,extendedUsed=false,recorded=false,lastPoints=null,endMode="manual";
+var timerDeadline=null,lastTickRemaining=null,awaitingExtensionStart=false,soloReason="timeup";
+var resultCounts=[],resultMax=0,resultTop=[],resultIdentified=false,resultPts=null,insiderRevealed=false;
 var difficulty="normal",soundOn=true,members=[],membersReturn="home",statsReturn="home",confirmCb=null;
 var sessionsData=null,viewingSessionId=null;
 var SESSION_GAP_MS=12*60*60*1000; /* 12時間空いたら自動で新セッション */
@@ -653,7 +681,7 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()
 function store(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
 function load(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v)}catch(e){return fallback}}
 
-var PROGRESS={home:8,setup:22,reveal:40,question:58,endChoice:70,solo:100,vote:88,voteComplete:94,result:100,members:8,stats:8};
+var PROGRESS={home:8,setup:22,reveal:40,discussionStart:50,question:58,endChoice:70,solo:100,vote:88,voteComplete:94,result:100,members:8,stats:8};
 function show(id){
   var secs=document.querySelectorAll("main section");
   for(var i=0;i<secs.length;i++)secs[i].classList.add("hidden");
@@ -1353,6 +1381,7 @@ function deal(withPhase){
   secret=t.word;secretCat=t.cat;secretDiff=t.diff;
   turn=0;ballots=[];selected=-1;voter=0;
   timeUpFlag=false;extendedUsed=false;recorded=false;lastPoints=null;
+  stopClock();awaitingExtensionStart=false;insiderRevealed=false;paused=false;
   var start=function(){showRoleScreen()};
   if(withPhase){sfx("reveal");vibrate(30);phase("DEALING ROLES","役職を配布中 ／ "+DIFFS[difficulty].name,false,start)}
   else start();
@@ -1420,35 +1449,97 @@ function nextRole(){
   sfx("click");turn++;
   if(turn<names.length)showRoleScreen();
   else{
-    phase("DISCUSSION START","質問タイム開始 ／ "+fmt(DIFFS[difficulty].time),false,startDiscussion);
-    sfx("reveal");vibrate(40);
+    showDiscussionStart();
   }
 }
 
 /* ---- 質問タイム ---- */
+function showDiscussionStart(){
+  stopClock();awaitingExtensionStart=false;paused=false;
+  $("startMaster").textContent=names[master];
+  $("startDiff").textContent=DIFFS[difficulty].name+" ／ "+DIFFS[difficulty].jp;
+  $("startTime").textContent="制限時間 "+fmt(DIFFS[difficulty].time);
+  show("discussionStart");
+  sfx("reveal");vibrate(40);
+}
+function beginDiscussion(){
+  sfx("reveal");vibrate(40);
+  startDiscussion();
+}
 function startDiscussion(){
   show("question");
   totalTime=DIFFS[difficulty].time;
   remaining=totalTime;paused=false;timeUpFlag=false;
-  warned60=false;warned30=false;
+  warned60=false;warned30=false;awaitingExtensionStart=false;
   $("hudMode").textContent=DIFFS[difficulty].name;
   $("hudMaster").textContent=names[master];
   $("extTag").classList.add("hidden");
   $("pause").textContent="一時停止";
+  renderQuestionControls();
   updateClock();
-  runClock();
+  startClock(remaining);
 }
-function runClock(){
+function renderQuestionControls(){
+  $("extensionStartBtn").classList.toggle("hidden",!awaitingExtensionStart);
+  $("timerControls").classList.toggle("hidden",awaitingExtensionStart);
+  $("solvedBtn").classList.toggle("hidden",awaitingExtensionStart);
+  $("timerLabel").textContent=awaitingExtensionStart?"EXTENSION READY ／ スタート待ち":"TIME REMAINING";
+}
+/* 終了時刻(deadline)から残り時間を計算する。画面消灯・バックグラウンドで
+   intervalが止まっても、戻った時点で経過時間分だけ残りが減る。 */
+function stopClock(){
+  clearInterval(clock);clock=null;timerDeadline=null;
+}
+function syncRemaining(){
+  if(timerDeadline!==null)
+    remaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+  return remaining;
+}
+function freezeClock(){
+  syncRemaining();
+  stopClock();
+}
+function startClock(seconds){
+  remaining=seconds;
+  lastTickRemaining=seconds;
+  paused=false;
+  timerDeadline=Date.now()+seconds*1000;
   clearInterval(clock);
-  clock=setInterval(function(){
-    if(paused||remaining<=0)return;
-    remaining--;updateClock();
-    if(remaining===60&&!warned60){warned60=true;sfx("warn");vibrate(30)}
-    if(remaining===30&&!warned30){warned30=true;sfx("warn");vibrate([30,50,30])}
-    if(remaining<=10&&remaining>0)sfx("tick");
-    if(remaining===0)finishTimer(true);
-  },1000);
+  clock=setInterval(timerTick,200);
+  updateClock();
 }
+function resumeClock(){
+  if(remaining<=0)return;
+  startClock(remaining);
+}
+function runClock(){resumeClock()}
+function timerTick(){
+  if(paused||timerDeadline===null)return;
+  var prev=lastTickRemaining;
+  syncRemaining();
+  updateClock();
+  /* バックグラウンド中に過ぎた警告は、戻ったときに鳴らさない */
+  var jumped=prev!==null&&(prev-remaining)>2;
+  if(remaining<=60&&!warned60){
+    warned60=true;
+    if(!jumped&&prev!==null&&prev>60){sfx("warn");vibrate(30)}
+  }
+  if(remaining<=30&&!warned30){
+    warned30=true;
+    if(!jumped&&prev!==null&&prev>30){sfx("warn");vibrate([30,50,30])}
+  }
+  if(!jumped&&remaining!==prev&&remaining<=10&&remaining>0)sfx("tick");
+  lastTickRemaining=remaining;
+  if(Date.now()>=timerDeadline){
+    remaining=0;updateClock();
+    finishTimer(true);
+  }
+}
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)timerTick();
+});
+window.addEventListener("pageshow",timerTick);
+window.addEventListener("focus",timerTick);
 function updateClock(){
   var t=$("timer");
   t.textContent=fmt(Math.max(0,remaining));
@@ -1459,25 +1550,42 @@ function updateClock(){
   fill.className=remaining<=30?"warn":(remaining<=60?"amber":"");
 }
 function toggleTimer(){
-  paused=!paused;
-  $("pause").textContent=paused?"再開":"一時停止";
+  if(awaitingExtensionStart)return;
+  if(paused){
+    paused=false;
+    $("pause").textContent="一時停止";
+    resumeClock();
+  }else{
+    freezeClock();
+    paused=true;
+    $("pause").textContent="再開";
+    updateClock();
+  }
   sfx("click");
+}
+function startExtension(){
+  if(!awaitingExtensionStart)return;
+  awaitingExtensionStart=false;
+  renderQuestionControls();
+  sfx("warn");vibrate(40);
+  startClock(remaining);
 }
 function solved(){
   /* お題が当たったら発表演出なしで投票へ直行 */
-  clearInterval(clock);
+  freezeClock();
   sfx("win");vibrate([30,40,60]);
   startVoting();
 }
 function finishTimer(byTimeUp){
-  clearInterval(clock);
+  freezeClock();
   if(byTimeUp){
+    remaining=0;updateClock();
     timeUpFlag=true;
     sfx("alarm");vibrate([80,60,80,60,160]);
     if(!extendedUsed){
       phase("TIME UP","時間切れ ／ 延長するか選んでください",true,function(){openEndChoice("timeup")});
     }else{
-      phase("TIME UP","延長戦も時間切れ",true,function(){soloLoss("timeup")});
+      phase("TIME UP","延長戦も時間切れ",true,function(){openAnswerGate("timeup")});
     }
   }else{
     openEndChoice("manual");
@@ -1485,7 +1593,9 @@ function finishTimer(byTimeUp){
 }
 function openEndChoice(mode){
   endMode=mode;
-  clearInterval(clock);
+  stopClock();
+  $("answerBtn").classList.add("hidden");
+  $("endSoloBtn").classList.remove("hidden");
   if(mode==="timeup"){
     $("endTitle").textContent="時間切れ";
     $("endLead").textContent="お題はまだ当たっていません。1分だけ延長できます（延長は1ゲームに1回だけ）。延長せず終了すると、投票なしでインサイダーの一人負けが確定します。";
@@ -1504,25 +1614,58 @@ function openEndChoice(mode){
 function backToDiscussion(){
   sfx("click");
   show("question");
-  paused=false;$("pause").textContent="一時停止";
-  if(remaining>0)runClock();
+  renderQuestionControls();
+  updateClock();
+  if(awaitingExtensionStart){paused=false;return}
+  if(remaining>0){
+    paused=false;$("pause").textContent="一時停止";
+    resumeClock();
+  }else if(!extendedUsed){
+    openEndChoice("timeup");
+  }else{
+    openAnswerGate("timeup");
+  }
 }
 function extendTime(){
   extendedUsed=true;timeUpFlag=false;
   totalTime=60;remaining=60;paused=false;
   warned60=true;warned30=false;
+  awaitingExtensionStart=true;
+  stopClock();
+  lastTickRemaining=60;
   show("question");
   $("hudMode").textContent=DIFFS[difficulty].name;
+  $("hudMaster").textContent=names[master];
   $("extTag").classList.remove("hidden");
   $("pause").textContent="一時停止";
+  renderQuestionControls();
   updateClock();
-  phase("EXTENSION +1:00","延長戦 ／ ラストチャンス",false,null);
+  phase("EXTENSION +1:00","準備ができたら「延長戦スタート」を押してください",false,null);
   sfx("warn");vibrate(40);
-  runClock();
 }
-function endGameSolo(){soloLoss(endMode)}
+function openAnswerGate(reason){
+  /* 一人負け発表の前にワンステップ挟む。お題・正体はまだ出さない */
+  soloReason=reason;
+  stopClock();
+  $("endTitle").textContent=reason==="timeup"?"時間切れ":"終了";
+  $("endLead").textContent=reason==="timeup"
+    ?"お題は当てられませんでした。みんなで画面を見てください。準備ができたら答え合わせに進みましょう。"
+    :"ゲームを終了しました。みんなで画面を見てください。準備ができたら答え合わせに進みましょう。";
+  $("extendBtn").classList.add("hidden");
+  $("endSoloBtn").classList.add("hidden");
+  $("backDiscussionBtn").classList.add("hidden");
+  $("answerBtn").classList.remove("hidden");
+  show("endChoice");
+}
+function showSoloReveal(){
+  sfx("click");
+  soloLoss(soloReason);
+}
+function endGameSolo(){
+  openAnswerGate(endMode==="manual"?"manual":"timeup");
+}
 function soloLoss(reason){
-  clearInterval(clock);
+  stopClock();
   var pts=recordGame("solo");
   show("solo");
   $("soloKicker").textContent=reason==="timeup"?"04 / TIME UP":"04 / GAME OVER";
@@ -1568,7 +1711,7 @@ function doConfirm(){
 }
 function abortGame(){
   confirmDialog("このゲームを中断して無効にしますか？成績には記録されません。メンバー編集に移動します。","中断する",function(){
-    clearInterval(clock);
+    stopClock();
     openMembers("home");
   });
 }
@@ -1627,7 +1770,7 @@ function revealVoteResults(){
   if(voteResultsOpened)return;
   voteResultsOpened=true;
   sfx("insider");vibrate([40,60,40]);
-  phase("BALLOTS SEALED","投票を封印 ／ 結果を公開",false,revealResults);
+  phase("BALLOTS SEALED","まずは投票結果を公開",false,showVoteResultsOnly);
 }
 function confirmBallot(){
   if(selected<0)return;
@@ -1641,18 +1784,63 @@ function confirmBallot(){
   }
 }
 
-/* ---- 結果 ---- */
-function revealResults(){
-  var counts=names.map(function(_,i){return ballots.filter(function(v){return v===i}).length});
-  var max=Math.max.apply(null,counts);
-  var top=counts.map(function(c,i){return c===max?i:-1}).filter(function(i){return i>=0});
-  var identified=top.length===1&&top[0]===insider;
-  var pts=recordGame(identified?"citizen":"insider");
-  $("resultPoints").innerHTML="";
+/* ---- 結果: まず投票結果だけ見せ、「インサイダーを発表」で正体公開 ---- */
+function animateVoteBars(){
+  var bars=document.querySelectorAll(".vote-track i");
+  requestAnimationFrame(function(){
+    for(var i=0;i<bars.length;i++)bars[i].style.width=bars[i].getAttribute("data-w")+"%";
+  });
+}
+function renderBallotSummary(showInsider){
+  $("ballotSummary").innerHTML="<h3>VOTE RESULTS ／ 得票一覧</h3>"+names.map(function(name,i){
+    if(i===master)return "";
+    var tags="";
+    if(showInsider&&i===insider)tags+='<span class="tag red">INSIDER</span>';
+    if(resultCounts[i]===resultMax&&resultMax>0)tags+='<span class="tag">最多票</span>';
+    var pct=resultMax>0?Math.round(resultCounts[i]/resultMax*100):0;
+    var barClass=resultCounts[i]===resultMax&&resultMax>0
+      ?(showInsider&&i===insider?"top insider-top":"top"):"";
+    return '<div class="vote-bar-row"><span class="vname">'+esc(name)+tags+'</span>'
+      +'<span class="vote-count">'+resultCounts[i]+' 票</span>'
+      +'<span class="vote-track"><i data-w="'+pct+'" class="'+barClass+'"></i></span></div>';
+  }).join("")+'<p class="subtle" style="margin:12px 0 0">マスター '+esc(names[master])+' は投票候補外（投票のみ参加）</p>';
+}
+function showVoteResultsOnly(){
+  resultCounts=names.map(function(_,i){return ballots.filter(function(v){return v===i}).length});
+  resultMax=Math.max.apply(null,resultCounts);
+  resultTop=resultCounts.map(function(c,i){return c===resultMax?i:-1}).filter(function(i){return i>=0});
+  resultIdentified=resultTop.length===1&&resultTop[0]===insider;
+  resultPts=recordGame(resultIdentified?"citizen":"insider");
+  insiderRevealed=false;
   refreshReplayButtons();
 
   show("result");
-  $("resultCard").classList.toggle("danger",!identified);
+  $("resultTitle").textContent="投票結果";
+  $("resultLead").textContent="まずは投票結果だけを公開します。インサイダーが誰かは、まだ秘密です。";
+  renderBallotSummary(false);
+  $("revealInsiderBtn").classList.remove("hidden");
+  $("resultCard").classList.add("hidden");
+  $("resultActions").classList.add("hidden");
+  $("insiderName").textContent="████";
+  $("resultStamp").classList.add("hidden");
+  $("resultPoints").innerHTML="";
+  animateVoteBars();
+  sfx("vote");vibrate(30);
+}
+function revealResults(){showVoteResultsOnly()}
+function revealInsider(){
+  if(insiderRevealed)return;
+  insiderRevealed=true;
+  sfx("insider");vibrate([40,60,40]);
+  $("revealInsiderBtn").classList.add("hidden");
+  $("resultTitle").textContent="インサイダー発表";
+  $("resultLead").textContent="正体を発表します。";
+  renderBallotSummary(true);
+  animateVoteBars();
+
+  var card=$("resultCard");
+  card.classList.remove("hidden");
+  card.classList.toggle("danger",!resultIdentified);
   var nameEl=$("insiderName");
   nameEl.textContent="████";
   $("resultTags").innerHTML='<span class="tag red">INSIDER</span><span class="tag dim">MASTER ／ '+esc(names[master])+'</span>';
@@ -1661,41 +1849,41 @@ function revealResults(){
   $("resultText").textContent="正体を照合中…";
   $("resultWord").textContent=secret;
   $("resultMaster").textContent=" ／ マスター: "+names[master]+"（"+secretCat+"・"+DIFFS[secretDiff].name+"）";
-
-  $("ballotSummary").innerHTML="<h3>VOTE RESULTS</h3>"+names.map(function(name,i){
-    if(i===master)return "";
-    var tags="";
-    if(i===insider)tags+='<span class="tag red">INSIDER</span>';
-    var pct=max>0?Math.round(counts[i]/max*100):0;
-    return '<div class="vote-bar-row"><span class="vname">'+esc(name)+tags+'</span>'
-      +'<span class="vote-count">'+counts[i]+' 票</span>'
-      +'<span class="vote-track"><i data-w="'+pct+'" class="'+(counts[i]===max&&max>0?"top":"")+'"></i></span></div>';
-  }).join("")+'<p class="subtle" style="margin:12px 0 0">マスター '+esc(names[master])+' は投票候補外（投票のみ参加）</p>';
+  $("resultPoints").innerHTML="";
 
   scrambleTo(nameEl,names[insider],REDUCED?0:1400,function(){
-    stamp.textContent=identified?"市民チームの勝利":"インサイダーの勝利";
-    stamp.className="result-stamp stamp-pop "+(identified?"win":"lose");
-    $("resultText").textContent=identified
-      ?"最多票は "+names[insider]+"（"+max+"票）。インサイダーを見抜いた。"
-      :(top.length>1
-        ?"最多票が同数（"+max+"票）で、特定できなかった。インサイダーの逃げ切り。"
-        :"最多票は "+names[top[0]]+"（"+max+"票）。真犯人は闇に消えた。");
-    $("resultPoints").innerHTML=pointsHtml(pts);
+    stamp.textContent=resultIdentified?"市民チームの勝利":"インサイダーの勝利";
+    stamp.className="result-stamp stamp-pop "+(resultIdentified?"win":"lose");
+    $("resultText").textContent=resultIdentified
+      ?"最多票は "+names[insider]+"（"+resultMax+"票）。インサイダーを見抜いた。"
+      :(resultTop.length>1
+        ?"最多票が同数（"+resultMax+"票）で、特定できなかった。インサイダーの逃げ切り。"
+        :"最多票は "+names[resultTop[0]]+"（"+resultMax+"票）。真犯人は闇に消えた。");
+    $("resultPoints").innerHTML=pointsHtml(resultPts);
+    $("resultActions").classList.remove("hidden");
     renderHome();
-    sfx(identified?"win":"lose");
-    vibrate(identified?[40,50,40,50,120]:[120,60,200]);
-    var bars=document.querySelectorAll(".vote-track i");
-    requestAnimationFrame(function(){
-      for(var i=0;i<bars.length;i++)bars[i].style.width=bars[i].getAttribute("data-w")+"%";
-    });
+    sfx(resultIdentified?"win":"lose");
+    vibrate(resultIdentified?[40,50,40,50,120]:[120,60,200]);
   });
 }
 function backHome(){
-  clearInterval(clock);
+  stopClock();
   renderHome();
   renderDiffs();
   show("home");
 }
+
+/* 長押しでの文字選択・コピーメニューを出さない（入力欄は通常どおり） */
+document.addEventListener("contextmenu",function(e){
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
+  e.preventDefault();
+});
+document.addEventListener("selectstart",function(e){
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
+  e.preventDefault();
+});
 
 /* ================= 初期化 ================= */
 $("newMemberName").addEventListener("keydown",function(e){

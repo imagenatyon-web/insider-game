@@ -1,6 +1,6 @@
 // INSIDER GAME service worker (v1.4.1)
 // Network-first: a new release shows up immediately, cache is only an offline fallback.
-const CACHE = 'insider-game-pwa-v1.4.1';
+const CACHE = 'insider-game-pwa-v1.4.2';
 const ASSETS = [
   './',
   './index.html',
